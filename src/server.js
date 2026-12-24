@@ -16,6 +16,7 @@ import { limiter, gate, visitor } from './limits.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const VOICE_WAIT_MS = 8000; // a voice takes one or two seconds; past this the roast goes on in writing
 const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
 const MAX_PICTURES = 4;
 const SCAN_NEEDS_RS = 12; // reading a scan costs four roasts, so it stops first and leaves the rest for them
@@ -31,20 +32,23 @@ export const SAY = {
   broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
   'too-slow': 'This one took too long to read. Download just last month and try again.',
   picture: 'This one is a picture, so Sarvam has to read it, and keeps it for up to 45 days. Cover your name and account number first.',
-  'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which never leaves here.',
+  'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which we read ourselves.',
   'not-a-picture': 'Pictures have to be PNG or JPG.',
   'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
   'no-scans': 'This is a picture of a statement, and those are not open yet. The PDF from your bank or UPI app works.',
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
-  'too-clean': 'Nothing to roast. No late-night orders, no habit that adds up. Annoyingly sensible. Try another month.',
+  'too-clean': 'Nothing here adds up to a habit worth roasting. Try another month.',
   'no-file': 'Pick a statement first.',
-  slow: 'That is enough roasting for one hour. Come back in a bit, or hear one of the other three.',
+  slow: 'That is a lot of roasting. Come back in a while.',
   busy: 'A few people are being roasted right now. Try again in a minute.',
-  quiet: 'The voice is resting, so this one is in writing. Every word is still about you.',
+  quiet: 'The voice is resting, so this one is in writing.',
   lost: 'That went wrong on our side, not yours. Try once more.',
   nowhere: 'There is nothing here.',
 };
+
+// Stands in for the writer when it may not be asked.
+const unasked = async () => { throw Object.assign(new Error('not asked'), { unsent: true }); };
 
 class Told extends Error {
   constructor(code, status = 400) { super(code); this.code = code; this.status = status; }
@@ -116,6 +120,13 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   const aloud = (sound) => ({ type: 'voice', audio: `data:audio/mpeg;base64,${sound.toString('base64')}` });
   const silent = { type: 'voice', audio: null, say: SAY.quiet };
 
+  /** The sound, or nothing when it failed or took too long. */
+  function inTime(sound) {
+    let clock;
+    const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error('voice too slow')), VOICE_WAIT_MS); });
+    return Promise.race([sound, late]).catch((e) => note('voice', e)).finally(() => clearTimeout(clock));
+  }
+
   function play(res, clip) {
     start(res);
     send(res, { type: 'roast', recorded: true, speaker: clip.speaker, ...clip.roast });
@@ -129,7 +140,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     send(res, { type: 'roast', recorded: false, speaker, ...roast, ...notes });
     if (notes.unpaid) send(res, silent);
     else if (!res.destroyed) { // nobody is left to hear it: do not pay for it
-      const sound = await voice(roast, language, speaker, false).catch((e) => note('voice', e));
+      const sound = await inTime(voice(roast, language, speaker, false));
       send(res, sound ? aloud(sound) : silent);
     }
     res.end();
@@ -151,7 +162,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     // Nobody's words are waited for here, so a voice that fails is a reason to play a recorded roast, not a silent one.
     const roast = await write(person.rows, language, { seen });
     const speaker = anyVoice(language);
-    const sound = await voice(roast, language, speaker, true).catch((e) => note('voice', e));
+    const sound = await inTime(voice(roast, language, speaker, true));
     if (!sound && old) return play(res, old);
     start(res);
     send(res, { type: 'roast', recorded: false, speaker, ...roast });
@@ -182,7 +193,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
     start(res);
     send(res, { type: 'read', payments: lastFullMonth(rows).length }); // at once: now they know it arrived
-    const roast = await write(rows, language, { seen, ...(unpaid && { write: async () => null }) });
+    const roast = await write(rows, language, { seen, ...(unpaid && { write: unasked }) });
     if (!roast) throw new Told('too-clean');
     return speakTo(res, roast, language, { badPages, unread, scanned: pictures.length > 0, ...(unpaid && { unpaid }) });
   }

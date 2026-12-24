@@ -11,9 +11,10 @@ if (!(LIMIT_RS > 0 && DAY_LIMIT_RS > 0)) throw new Error('SPEND_LIMIT_RS and DAY
 const GST = 1.18; // in case tax comes out of the credits
 const PRICE = { ttsPerChar: 2 / 1000, inPerToken: 10 / 1e6, outPerToken: 25 / 1e6, parsePage: 0.5 };
 
-export class SpendLimit extends Error {}
+// unsent: the call was refused here, so nothing left for Sarvam.
+export class SpendLimit extends Error { unsent = true; }
 export class SarvamError extends Error {
-  constructor(message, status, billed = false) { super(message); this.status = status; this.billed = billed; }
+  constructor(message, status, billed = false, unsent = false) { super(message); this.status = status; this.billed = billed; this.unsent = unsent; }
 }
 
 const ledger = path.join(DATA, 'spend.jsonl');
@@ -51,28 +52,29 @@ async function paid(what, worstRs, run) {
   }
 }
 
-// When Sarvam fails three times in a row it is left alone for a minute, and nobody is kept waiting for it.
+// When Sarvam fails three times in a row it is left alone for a minute, and nobody is kept waiting for it. After that
+// minute one more failure is enough.
 const REST_MS = 60_000;
 let failed = 0;
 let restUntil = 0;
 
 /** body: an object goes as JSON, a FormData as it is, nothing at all makes it a GET. timeoutMs covers every attempt together. */
 async function call(url, body, timeoutMs, headers = {}) {
-  if (Date.now() < restUntil) throw new SarvamError('Sarvam is being left alone for a minute', 503);
+  if (Date.now() < restUntil) throw new SarvamError('Sarvam is being left alone for a minute', 503, false, true);
   try {
     const answer = await attempt(url, body, Date.now() + timeoutMs, headers);
     failed = 0;
     return answer;
   } catch (e) {
     if (!(e instanceof SarvamError) || e.status >= 500) failed++;
-    if (failed >= 3) { failed = 0; restUntil = Date.now() + REST_MS; }
+    if (failed >= 3) { failed = 2; restUntil = Date.now() + REST_MS; }
     throw e;
   }
 }
 
 async function attempt(url, body, until, headers) {
   const key = process.env.SARVAM_API_KEY;
-  if (!key) throw new SarvamError('SARVAM_API_KEY is not set', 0);
+  if (!key) throw new SarvamError('SARVAM_API_KEY is not set', 0, false, true);
   for (let tries = 0; ; tries++) {
     const res = await fetch(`${API}${url}`, {
       method: body ? 'POST' : 'GET', headers: { 'api-subscription-key': key, ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }), ...headers },

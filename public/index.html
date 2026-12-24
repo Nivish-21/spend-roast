@@ -62,7 +62,7 @@
       <li><button type="button" data-who="imran"><b>Imran</b><span>25 days at one chai stall</span><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0l14 8-14 8z"/></svg></button></li>
     </ul>
     <button class="solid" type="button" id="mine">Roast my statement</button>
-    <p class="fine">Your PDF is read in our server's memory and forgotten. HDFC, SBI, ICICI, PhonePe and Google Pay. Paytm Playback raps your Paytm spends to cheer you up. This does not cheer anyone up.</p>
+    <p class="fine">Your PDF is read in our server's memory and forgotten. Made for HDFC, SBI, ICICI, PhonePe and Google Pay. Paytm Playback makes a playful rap of what you spent on Paytm. This one is not playful.</p>
   </section>
 
   <section class="proof" id="proof" aria-labelledby="proof-head" hidden>
@@ -71,10 +71,17 @@
     <table><thead class="unseen"><tr><th>Date</th><th>Time</th><th>Paid to</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table>
     <button type="button" class="text" id="more" hidden></button>
     <p class="fine" id="gaps" hidden></p>
+    <div id="capped" hidden>
+      <h2>The payments behind the cap</h2>
+      <p id="cap-sum"></p>
+      <table><thead class="unseen"><tr><th>Date</th><th>Time</th><th>Paid to</th><th>Amount</th></tr></thead><tbody id="cap-rows"></tbody></table>
+      <button type="button" class="text" id="cap-more" hidden></button>
+    </div>
     <details id="given">
       <summary>What Sarvam was told</summary>
       <p id="given-how"></p>
       <ul id="given-facts"></ul>
+      <p id="given-after"></p>
     </details>
   </section>
 
@@ -86,13 +93,13 @@
         <button class="solid" type="button" id="save">Save the picture</button>
         <button class="line" type="button" id="copy">Copy the roast</button>
       </div>
-      <p class="fine" id="shared" role="status">No name, salary or balance is in the picture.</p>
+      <p class="fine" id="shared" role="status">No salary, balance or person's name is in the picture.</p>
     </div>
     <img id="picture" width="1080" height="1350" alt="">
   </section>
 </main>
 
-<footer>Sarvam 105B writes, Sarvam Bulbul speaks, Sarvam Document AI read the three invented statements. Our code checks every number. <a href="https://github.com/Nivish-21/spend-roast">See the code</a></footer>
+<footer>Written with Sarvam 105B, spoken by Sarvam Bulbul. Sarvam Document AI read the three invented statements. Our code checks every number. <a href="https://github.com/Nivish-21/spend-roast">See the code</a></footer>
 <input type="file" id="file" accept="application/pdf,.pdf" hidden>
 <div class="cut" id="cut" aria-hidden="true" hidden><span></span></div>
 </body>

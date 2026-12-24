@@ -1,7 +1,7 @@
 // Asks the server for a roast. The answer comes in two parts on one line each: the words first, the voice after them.
 
-// The page cannot know how far a dropped request got, so it claims nothing about where the file is.
-const OFFLINE = 'The connection dropped before the roast came back. Try again when you are back online.';
+// The page cannot know how far a broken request got or whose fault it was, so it claims neither.
+const BROKEN = 'The roast did not come back. Check your connection and try again.';
 const LOST = 'That went wrong on our side, not yours. Try once more.';
 
 /** A problem with a sentence a person can read. code says which, so the page can ask for a password or a yes. */
@@ -17,7 +17,7 @@ export async function* ask(url, body, signal) {
     res = await fetch(url, { method: 'POST', body, signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    throw new Trouble('offline', OFFLINE);
+    throw new Trouble('offline', BROKEN);
   }
   if (!res.ok) {
     const { code = 'lost', say = LOST } = await res.json().catch(() => ({}));
@@ -44,7 +44,7 @@ export async function* ask(url, body, signal) {
   } catch (e) {
     if (e.name === 'AbortError' || e instanceof Trouble) throw e;
   }
-  if (got !== 'roast' && got !== 'voice') throw new Trouble('lost', LOST);
+  if (got !== 'roast' && got !== 'voice') throw new Trouble('lost', BROKEN);
   if (got === 'roast') yield { type: 'voice', audio: null, say: 'The voice did not make it through. Here it is in writing.' };
 }
 

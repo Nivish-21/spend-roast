@@ -8,7 +8,10 @@ import path from 'node:path';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-server-'));
 process.env.SARVAM_API_KEY = 'not-a-key';
 const { makeServer, SAY } = await import('../src/server.js');
-const { roast } = await import('../src/roast.js');
+const { roast, choices } = await import('../src/roast.js');
+const { fill } = await import('../src/writer.js');
+const { say } = await import('../src/voice.js');
+const { told, credit, gaps, capSum } = await import('../public/claims.js');
 const { PEOPLE, RECORDED } = await import('../src/people.js');
 const { findFacts } = await import('../src/facts.js');
 const { limiter, gate, visitor } = await import('../src/limits.js');
@@ -204,7 +207,6 @@ test('a locked statement asks for its password, says when it is wrong, and opens
 });
 
 test('what goes to Sarvam is the few facts of one joke: no name, no salary, no balance, no list of payments', async (t) => {
-  const { say } = await import('../src/voice.js');
   const real = globalThis.fetch;
   t.after(() => { globalThis.fetch = real; });
   const sent = [];
@@ -278,4 +280,83 @@ test('when a new voice fails for an invented person, a recorded roast plays inst
 test('a mistyped address opens the page', async (t) => {
   const res = await fetch(`${await open(t)}/kabirr`, { headers: { accept: 'text/html' }, redirect: 'manual' });
   assert.deepEqual([res.status, res.headers.get('location')], [302, '/']);
+});
+
+test('a recorded roast says who wrote it, and that is true: our joke word for word is ours', () => {
+  for (const { person, language, roast: r } of RECORDED) {
+    const { fact, idea } = choices(findFacts(PEOPLE[person].rows), language).find((c) => c.id === r.id);
+    const ours = fill(idea.joke, fact.slots).replace(/\s+/g, ' ') === r.lines.join(' ').replace(/\s+/g, ' ');
+    assert.equal(r.by, ours ? 'idea' : 'sarvam-105b', `${person} ${language} ${r.id}`);
+  }
+});
+
+test('the cap and the yearly figure can be worked out from the payments listed under them, for every joke', async () => {
+  let n = 0;
+  for (const { rows } of Object.values(PEOPLE)) for (const language of ['hinglish', 'tamil']) for (const c of choices(findFacts(rows), language)) {
+    const seen = choices(findFacts(rows), language).map((x) => x.id).filter((x) => x !== c.id);
+    const r = await roast(rows, language, { seen, write: broke });
+    const total = r.capRows.reduce((s, x) => s + x.amount, 0) / 100;
+    assert.equal(Math.floor(total), r.spent);
+    assert.equal(Math.floor(total / 2 / 100) * 100, r.limit);
+    assert.equal(Math.floor((total * 12) / 1000) * 1000, r.yearly);
+    for (const figure of [r.limit, r.yearly]) assert.ok(`${r.worry} ${r.cap}`.includes(figure.toLocaleString('en-IN')));
+    assert.ok(capSum(r).includes(r.spent.toLocaleString('en-IN')));
+    n++;
+  }
+  assert.ok(n > 100);
+});
+
+// Every way a roast can come about, reached on the real server with Sarvam's side played by a stand-in, and what the page then
+// says about it. chat and tts: what the stand-in does; asked and heard: what really reached it.
+const WAYS = {
+  'the writer is good and the voice comes': { chat: 'good', tts: 'ok', says: [/got only this about you. Our code checked/, /got the finished roast/], not: [/our own joke/] },
+  'the writer answers with a lie': { chat: 'bad', tts: 'ok', says: [/did not use what it wrote back/, /got the finished roast/], not: [/Our code checked/] },
+  'the writer answers with nonsense': { chat: 'junk', tts: 'ok', says: [/did not use what it wrote back/], not: [/Our code checked/] },
+  'the writer never answers': { chat: 'hang', tts: 'ok', says: [/No answer came in time/], not: [/wrote back/] },
+  'the voice fails': { chat: 'good', tts: 'fail', says: [/may have gone to the voice/], not: [/got the finished roast/] },
+  'nothing may be spent': { money: 0, says: [/writer was not asked/, /voice was not asked/], not: [/wrote back/, /got only this/, /was sent/] },
+  'there is no key': { key: false, says: [/writer was not asked/], not: [/wrote back/, /got only this/, /was sent/, /got the finished roast/] },
+};
+for (const [way, o] of Object.entries(WAYS)) {
+  test(`what the page says is true when ${way}`, async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const real = globalThis.fetch;
+    const key = process.env.SARVAM_API_KEY;
+    if (o.key === false) delete process.env.SARVAM_API_KEY;
+    t.after(() => { globalThis.fetch = real; process.env.SARVAM_API_KEY = key; });
+    const good = await asIdea(csv('kabir').map((r) => ({ ...r, time: null })), 'hinglish', { random: () => 0 }); // a bank prints no hours
+    const reached = { chat: [], tts: [] };
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://api.sarvam.ai')) return real(url, init);
+      const what = String(url).includes('chat') ? 'chat' : 'tts';
+      const body = JSON.parse(init.body);
+      reached[what].push(what === 'chat' ? body.messages.at(-1).content : body.text);
+      const how = o[what];
+      if (how === 'hang') return new Promise(() => {});
+      if (how === 'fail') return new Response('{}', { status: 400 });
+      if (what === 'tts') return new Response(JSON.stringify({ audios: ['bXAz'] }));
+      const content = { good: JSON.stringify({ plan: 'x', lines: good.lines }), bad: JSON.stringify({ plan: 'x', lines: ['Zepto से 99 orders।'] }), junk: '{{{' }[how];
+      return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }));
+    };
+    const base = await open(t, { write: (rows, l, more) => roast(rows, l, { ...more, random: () => 0, waitMs: 60 }), voice: say, money: () => o.money ?? 50 });
+    const [, r, v] = await lines(await upload(base, pdf));
+    if (!v.audio) r.quiet = v.say;
+    const { writer, facts, after } = told(r, null);
+    const page = [writer, after, credit(r)].join(' ');
+    for (const re of o.says) assert.match(page, re);
+    for (const re of o.not) assert.doesNotMatch(page, re);
+    // And against what really happened.
+    assert.equal(facts.length > 0, reached.chat.length > 0, 'facts are listed only when they were sent');
+    for (const f of r.given.facts) if (facts.length) assert.ok(reached.chat[0].includes(f));
+    if (/got the finished roast/.test(page)) assert.ok(reached.tts[0].includes(r.cap) && reached.tts[0].includes(r.worry));
+    if (/not asked either/.test(page)) assert.equal(reached.tts.length, 0);
+    fs.rmSync(path.join(process.env.DATA_DIR, 'spend.jsonl'), { force: true });
+  });
+}
+
+test('no sentence claims what nobody can know', async (t) => {
+  const page = [...Object.values(SAY), ...['index.html', 'page.js', 'ask.js', 'claims.js'].map((f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'))].join('\n');
+  assert.doesNotMatch(page, /never left|never leaves|nothing else about|no late-night|nothing is stored|every word is still/i);
+  assert.equal(told({ by: 'idea', given: { facts: [], joke: '' } }, 'Kabir').after.includes('Document AI read the whole statement'), true);
+  assert.equal(gaps({ unread: 1 }).includes('1'), false);
 });

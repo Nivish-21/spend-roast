@@ -4,6 +4,7 @@
     "id": "burst-1",
     "language": "hinglish",
     "speaker": "vipul_hi_social",
+    "by": "sarvam-105b",
     "lines": [
       "₹38 का smallest order।",
       "एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा।",
@@ -18,6 +19,7 @@
     "id": "saving-1",
     "language": "hinglish",
     "speaker": "chirag_hi_social",
+    "by": "sarvam-105b",
     "lines": [
       "₹16,331 का खाना।",
       "₹500 का investment।",
@@ -32,6 +34,7 @@
     "id": "late-0",
     "language": "hinglish",
     "speaker": "ratan_hi_latenight",
+    "by": "sarvam-105b",
     "lines": [
       "Swiggy से 3:07 AM का order।",
       "रात के उस वक़्त दुनिया में कोई तुझे message नहीं करता।",
@@ -46,6 +49,7 @@
     "id": "late-3",
     "language": "tamil",
     "speaker": "aravind_ta_ads",
+    "by": "sarvam-105b",
     "lines": [
       "Swiggy-ல 3:07 AM-க்கு order.",
       "அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான்.",
@@ -60,6 +64,7 @@
     "id": "saving-0",
     "language": "tamil",
     "speaker": "gokul_ta_narration",
+    "by": "idea",
     "lines": [
       "சாப்பாடு ₹16,331.",
       "Investment ₹500.",
@@ -74,6 +79,7 @@
     "id": "food-2",
     "language": "tamil",
     "speaker": "meenakshi_ta_narration",
+    "by": "sarvam-105b",
     "lines": [
       "Food-ல 34 orders.",
       "எந்த bell வேலை செய்யும்னு rider-க்குத் தெரியும்.",
@@ -178,7 +184,7 @@
     "id": "shopping-0",
     "language": "tamil",
     "speaker": "meenakshi_ta_narration",
-    "by": "sarvam-105b",
+    "by": "idea",
     "lines": [
       "17 online orders.",
       "Courier-காரர் இப்பல்லாம் bell அடிக்கிறதில்ல.",

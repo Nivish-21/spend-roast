@@ -2,12 +2,14 @@ import { ask, sampleUrl, statementForm, Trouble } from './ask.js';
 import { wake, load, play } from './sound.js';
 import { figure } from './timing.js';
 import { draw } from './picture.js';
+import { told, credit, gaps, capSum } from './claims.js';
 
 const $ = (id) => document.getElementById(id);
 const LANG = { hinglish: 'hi', tamil: 'ta' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MOST_BYTES = 10 * 1024 * 1024;
 const ROWS_AT_FIRST = 8;
+const CAP_ROWS_AT_FIRST = 5;
 const BEAT_MS = 800; // how long "106 payments." stands before the voice starts
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const touch = matchMedia('(pointer: coarse)');
@@ -166,8 +168,8 @@ function finish() {
   $('skip').hidden = true;
   $('replay').hidden = false;
   if (scrollY < $('card').offsetHeight) scrollTo({ top: 0, behavior: 'instant' }); // unless they are already down among the payments
-  if (!roast.quiet) $('hush').textContent = roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Spoken just now by Sarvam Bulbul.';
-  showRows(roast);
+  $('hush').textContent = credit(roast);
+  showRows(roast, true);
   showWords(roast, language);
   $('end-say').focus({ preventScroll: true });
 }
@@ -177,11 +179,13 @@ function finish() {
 const dayOf = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
 const clockOf = (t) => (t ? `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3)} ${Number(t.slice(0, 2)) < 12 ? 'AM' : 'PM'}` : '');
 
-function showRows(r, all = false) {
-  const main = r.rows.filter((x) => x.main);
-  const some = all ? r.rows : r.rows.filter((x) => x.main || r.rows.filter((y) => !y.main).indexOf(x) < ROWS_AT_FIRST - main.length);
-  const timed = r.rows.some((x) => x.time);
-  $('rows').replaceChildren(...some.map((x) => {
+/** Fills one list. The payments a joke names are always among the first ones shown. */
+function list(id, button, rows, first, all) {
+  const main = rows.filter((x) => x.main);
+  const others = rows.filter((x) => !x.main);
+  const some = all ? rows : rows.filter((x) => x.main || others.indexOf(x) < first - main.length);
+  const timed = rows.some((x) => x.time);
+  $(id).replaceChildren(...some.map((x) => {
     const tr = document.createElement('tr');
     if (x.main) tr.className = 'main';
     for (const [k, text] of [dayOf(x.date), clockOf(x.time), x.payee, rs(x.amount / 100)].entries()) {
@@ -192,18 +196,31 @@ function showRows(r, all = false) {
     }
     return tr;
   }));
-  $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}${main.length ? '' : `, ${rs(r.rows.reduce((t, x) => t + x.amount, 0) / 100)} together`}.`;
-  $('more').hidden = some.length === r.rows.length;
-  $('more').textContent = `Show all ${r.rows.length}`;
-  const gaps = [];
-  if (r.badPages?.length) gaps.push(`Something on page ${r.badPages.join(' and ')} did not add up to the balance, so it was left out.`);
-  if (r.unread) gaps.push(`${r.unread} ${r.unread === 1 ? 'payment' : 'payments'} could not be read for certain and ${r.unread === 1 ? 'was' : 'were'} left out.`);
-  $('gaps').textContent = gaps.join(' ');
-  $('gaps').hidden = !gaps.length;
-  const whom = now.who ? nameOf(now.who) : 'you';
-  $('given-how').textContent = r.unpaid ? 'Nothing this time. This is our own joke with your figures in it.'
-    : `This, and nothing else about ${whom}. ${r.by === 'idea' ? 'What it wrote back did not pass our check, so this is our own joke with the same figures.' : 'Our code then checked every number and every word it wrote back.'}`;
-  $('given-facts').replaceChildren(...(r.unpaid ? [] : [...r.given.facts, `A joke to build on: ${r.given.joke}`]).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $(button).hidden = some.length === rows.length;
+  $(button).textContent = `Show all ${rows.length}`;
+  $(button).onclick = () => list(id, button, rows, first, true);
+}
+
+const sumOf = (rows) => rows.reduce((t, x) => t + x.amount, 0) / 100;
+const samePayments = (a, b) => a.length === b.length && a.every((x, i) => x.date === b[i].date && x.time === b[i].time && x.amount === b[i].amount);
+
+function showRows(r, over = false) {
+  list('rows', 'more', r.rows, ROWS_AT_FIRST, false);
+  const mixed = r.rows.some((x) => x.main); // one of them is a thing apart, so a total of them all means nothing
+  $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}${mixed ? '' : `, ${rs(sumOf(r.rows))} together`}.`;
+  const missing = gaps(r);
+  $('gaps').textContent = missing;
+  $('gaps').hidden = !missing;
+  // The cap and the yearly figure come from the biggest habit, which is often not what the joke was about.
+  const same = samePayments(r.rows, r.capRows);
+  $('capped').hidden = !over || same;
+  if (over && same) $('proof-sum').textContent = capSum(r);
+  if (over && !same) { $('cap-sum').textContent = capSum(r); list('cap-rows', 'cap-more', r.capRows, CAP_ROWS_AT_FIRST, false); }
+  const { writer, facts, after } = told(r, now.who ? nameOf(now.who) : null);
+  $('given').hidden = !over; // until the voice has come, or not, nobody knows what it was told
+  $('given-how').textContent = writer;
+  $('given-facts').replaceChildren(...facts.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('given-after').textContent = after;
   $('proof').hidden = false;
 }
 
@@ -211,8 +228,8 @@ function showWords(r, language) {
   $('words').lang = LANG[language];
   $('words').replaceChildren(...linesOf(r).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
   $('share').hidden = false;
-  $('shared').textContent = 'No name, salary or balance is in the picture.';
-  draw(r, language, figure(r.lines, now.clip.words)?.text).then((blob) => {
+  $('shared').textContent = 'No salary, balance or person\'s name is in the picture.';
+  draw(r, language, figure(r.lines, now.clip.words)?.text, !r.quiet).then((blob) => {
     if (now.roast !== r) return;
     now.picture = new File([blob], 'spend-roast.png', { type: 'image/png' });
     URL.revokeObjectURL($('picture').src);
@@ -348,10 +365,9 @@ $('mine').addEventListener('click', bring);
 $('file').addEventListener('change', (e) => take(e.target.files[0]));
 $('skip').addEventListener('click', finish);
 $('replay').addEventListener('click', perform);
-$('more').addEventListener('click', () => showRows(now.roast, true));
 $('unlock').addEventListener('submit', (e) => { e.preventDefault(); now.password = $('password').value; if (now.password) start(); });
 $('copy').addEventListener('click', async () => {
-  const text = `${linesOf(now.roast).join('\n')}\n\nSpend Roast, spoken by Sarvam Bulbul`;
+  const text = `${linesOf(now.roast).join('\n')}\n\nSpend Roast${now.roast.quiet ? '' : ', spoken by Sarvam Bulbul'}`;
   $('shared').textContent = await navigator.clipboard.writeText(text).then(() => 'Copied.', () => 'Your browser did not allow copying. Press and hold the words instead.');
 });
 $('save').addEventListener('click', async () => {

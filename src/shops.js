@@ -20,7 +20,7 @@ const PROTECTED = [
 
 const SHOPS = [
   [null, 'other', /dine ?out|zomato ?(pay|dining|district|entertainment)/i], // a table or a ticket booked, not food ordered in
-  [null, 'other', /amazon ?(internet|web) ?services?|(amazon|flipkart|swiggy|zomato|ola|uber) ?payments?\b/i], // rented servers, and money put in a wallet
+  [null, 'other', /amazon ?(internet|web)|(amazon|flipkart|swiggy|zomato|ola|uber) ?payments?\b/i], // rented servers, and money put in a wallet
   ["Domino's", 'dining', /domino'?s( pizza)?|jubilant food ?works?/i],
   ['KFC', 'dining', /^kfc$|\bkfc (india|restaurants?|outlet|store)\b/i],
   ["McDonald's", 'dining', /mc ?donald'?s/i],

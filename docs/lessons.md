@@ -22,3 +22,5 @@
 - "Your statement never left this phone" was shown after the server had read it. Broken assumption: a failed request never arrived. A page may only say what it knows. Guarded by the wording test in test/ask.test.js.
 - "Asked together, so one slow answer does not hold up the others" was false: the code waited for all of them. The first good draft now wins and nobody waits past ten seconds. Guarded by the last test in test/roast.test.js.
 - The cashback roast said ₹49,346 and showed one ₹14 payment as its proof. Broken assumption: a fact's proof is the rows it is named after. Guarded by the test that works every figure out again from its proof alone.
+- One false sentence was fixed and three like it were left. Broken assumption: a claim is a line of text, when it is a line of text and a condition. What the page says about what happened now lives in public/claims.js, and a test reaches every condition on the real server and compares each sentence with what was really sent.
+- Every roast ends on the cap and the yearly figure, and their payments were not shown when the joke was about something else. Guarded by the cap test in test/server.test.js, over every joke.

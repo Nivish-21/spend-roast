@@ -38,7 +38,7 @@ export function around(lines, figure) {
   return [[...lines.slice(0, l), ...words(pre)], [...words(post.join(figure).replace(/^-/, '')), ...lines.slice(l + 1)]];
 }
 
-export async function draw(roast, language, figure) {
+export async function draw(roast, language, figure, voiced = true) {
   const text = [...roast.lines, roast.cap].join(' ');
   await Promise.all(['900 extra-condensed 40px Noto', '800 condensed 40px Noto'].map((f) => document.fonts.load(f, `${text} ₹0`)));
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
@@ -81,6 +81,6 @@ export async function draw(roast, language, figure) {
   for (const r of cap.rows.flat()) { y += cap.step; c.fillText(r, EDGE, y - cap.size * 0.18); }
   c.fillStyle = '#a39e93';
   c.font = font(600, 40, 'semi-condensed');
-  c.fillText('Spend Roast. Voice by Sarvam Bulbul.', EDGE, H - EDGE);
+  c.fillText(voiced ? 'Spend Roast. Voice by Sarvam Bulbul.' : 'Spend Roast', EDGE, H - EDGE);
   return new Promise((yes, no) => canvas.toBlob((b) => (b ? yes(b) : no(new Error('no picture'))), 'image/png'));
 }

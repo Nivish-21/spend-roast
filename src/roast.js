@@ -25,11 +25,15 @@ function draw(facts, language, seen, random) {
   return from[Math.floor(random() * from.length)];
 }
 
-/** The first draft that passed the check, as soon as there is one. Null when none did, or none came in time. */
+/** { good }: the first draft that passed the check, as soon as there is one. Otherwise { reason }: 'refused' when Sarvam
+ *  answered and nothing could be used, 'silent' when it was asked and did not answer in time, 'unasked' when nothing was sent. */
 function firstGood(drafts, waitMs) {
   let clock;
-  const late = new Promise((yes) => { clock = setTimeout(() => yes(null), waitMs); });
-  const good = Promise.any(drafts.map(async (d) => { const r = await d; if (!r || r.why.length) throw new Error('not used'); return r; })).catch(() => null);
+  let answered = false;
+  const sorry = () => ({ reason: answered ? 'refused' : 'silent' });
+  const late = new Promise((yes) => { clock = setTimeout(() => yes(sorry()), waitMs); });
+  const good = Promise.any(drafts.map(async (d) => { const r = await d; answered = true; if (!r || r.why.length) throw new Error('not used'); return r; }))
+    .then((r) => ({ good: r }), (e) => (e.errors.every((x) => x?.unsent) ? { reason: 'unasked' } : sorry()));
   return Promise.race([good, late]).finally(() => clearTimeout(clock));
 }
 
@@ -45,13 +49,15 @@ function asWritten(fact, idea, cap, language) {
 function around(rows, id, fact, cap, lines, joke) {
   const said = lines.join(' ').replace(/,/g, '').match(/₹\d+|\d+:\d+/g) ?? [];
   const clock = (t) => t && `${Number(t.slice(0, 2)) % 12 || 12}${t.slice(2)}`;
-  const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, shop, amount }) => ({ date, time, payee: shop ?? payee, amount, main: said.includes(`₹${Math.floor(amount / 100)}`) || said.includes(clock(time)) }));
-  return { id, month: rows[0].date.slice(0, 7), payments: rows.length, rows: proof, given: { facts: needed(fact, joke), joke },  habit: cap.name, spent: cap.spent, limit: cap.cap, saves: cap.saves, yearly: cap.yearly };
+  const tagged = tag(rows);
+  const shown = (proof) => tagged.filter((r) => proof.includes(r.i)).map((({ date, time, payee, shop, amount }) => ({ date, time, payee: shop ?? payee, amount })));
+  const proof = tagged.filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, shop, amount }) => ({ date, time, payee: shop ?? payee, amount, main: said.includes(`₹${Math.floor(amount / 100)}`) || said.includes(clock(time)) }));
+  return { id, month: rows[0].date.slice(0, 7), payments: rows.length, rows: proof, given: { facts: needed(fact, joke), joke },  habit: cap.name, spent: cap.spent, limit: cap.cap, saves: cap.saves, yearly: cap.yearly, capRows: shown(cap.proof) };
 }
 
 /** A roast written earlier for one of the invented people, with its proof worked out again from their month and its words
  *  checked again. Throws if it is no longer true of them. */
-export function again(all, { id, language, lines, worry, cap: limit, by = 'sarvam-105b' }) {
+export function again(all, { id, language, lines, worry, cap: limit, by }) {
   const rows = lastFullMonth(all);
   const cap = findCap(rows);
   const choice = choices(findFacts(rows), language).find((c) => c.id === id);
@@ -77,9 +83,9 @@ export async function roast(all, language, { seen = [], random = Math.random, wr
       passed.push(id);
       continue; // this joke does not fit this person; there are others
     }
-    const good = await firstGood(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })), waitMs);
+    const { good, reason } = await firstGood(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })), waitMs);
     const { lines, worry, cap: limit } = good ?? plain;
-    return { ...around(rows, id, fact, cap, lines, plain.idea.joke), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea' };
+    return { ...around(rows, id, fact, cap, lines, plain.idea.joke), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea', ...(reason && { reason }) };
   }
   return null;
 }
