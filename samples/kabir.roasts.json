@@ -1,0 +1,489 @@
+[
+  {
+    "id": "burst-1",
+    "language": "hinglish",
+    "facts": [
+      "The smallest order that Sunday was ₹38."
+    ],
+    "fact": "burst",
+    "idea": {
+      "joke": "₹38 के order के लिए एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा। फिर मुस्कुराकर पकड़ा दिया। उसे सब पता था।",
+      "worry": "ये सामान का नहीं, न उठने का bill है।",
+      "cap": "Helmet नहीं, इस बार चप्पल पहन।"
+    },
+    "lines": [
+      "₹38 का smallest order।",
+      "एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा।",
+      "फिर मुस्कुराकर पकड़ा दिया। उसे सब पता था।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। ये सामान का नहीं, न उठने का bill है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Helmet नहीं, इस बार चप्पल पहन।"
+  },
+  {
+    "id": "saving-1",
+    "language": "hinglish",
+    "facts": [
+      "Saved ₹500 this month.",
+      "Spent ₹16,331 on ordering food."
+    ],
+    "fact": "saving",
+    "idea": {
+      "joke": "खाना ₹16,331. बचत ₹500. इतना तो लोग tip में छोड़ देते हैं।",
+      "worry": "और तेरा future अब भी tip पे चल रहा है।",
+      "cap": "इस बार tip खुद को देना।"
+    },
+    "lines": [
+      "खाने के orders ₹16,331।",
+      "बचत ₹500।",
+      "इतना तो लोग tip में छोड़ देते हैं।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। और तेरा future अब भी tip पे चल रहा है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। इस बार tip खुद को देना।"
+  },
+  {
+    "id": "late-0",
+    "language": "hinglish",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ Swiggy करता है: \"your order is on the way\".",
+      "worry": "इतने में तूने बस notifications खरीदे हैं।",
+      "cap": "Swiggy को भी सोने दे।"
+    },
+    "lines": [
+      "Swiggy से 3:07 AM।",
+      "उस वक़्त दुनिया में कोई तुझे message नहीं करता।",
+      "सिर्फ़ Swiggy करता है: \"your order is on the way\"।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। इतने में तूने बस notifications खरीदे हैं।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Swiggy को भी सोने दे।"
+  },
+  {
+    "id": "late-1",
+    "language": "hinglish",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. Restaurant वाले बर्तन धो चुके थे, gas बंद थी। फिर screen पे तेरा नाम आया। किसी ने कुछ नहीं कहा, बस gas वापस on कर दी।",
+      "worry": "किसी और का चूल्हा इसी से जलता है।",
+      "cap": "Gas बंद है, तो बंद रहने दे।"
+    },
+    "lines": [
+      "Swiggy पे 3:07 AM।",
+      "Restaurant वाले बर्तन धो चुके थे, gas बंद थी।",
+      "फिर screen पे तेरा नाम आया।",
+      "किसी ने कुछ नहीं कहा, बस gas वापस on कर दी।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। किसी और का चूल्हा इसी से जलता है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Gas बंद है, तो बंद रहने दे।"
+  },
+  {
+    "id": "late-2",
+    "language": "hinglish",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. ये भूख नहीं थी। भूख map पे rider को zoom करके नहीं देखती।",
+      "worry": "इतने में rider नहीं, पूरा map आ जाता।",
+      "cap": "Map बंद, आँखें बंद।"
+    },
+    "lines": [
+      "Swiggy पे 3:07 AM।",
+      "ये भूख नहीं थी।",
+      "भूख map पे rider को zoom करके नहीं देखती।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। इतने में rider नहीं, पूरा map आ जाता।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Map बंद, आँखें बंद।"
+  },
+  {
+    "id": "late-3",
+    "language": "hinglish",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. उस वक़्त तेरे लिए बस एक इंसान जाग रहा था। और उसे भी इसके पैसे मिलते हैं।",
+      "worry": "नींद तेरी उड़ी, घर उनका बना।",
+      "cap": "उसे भी सोने दे।"
+    },
+    "lines": [
+      "Swiggy पे 3:07 AM का order।",
+      "उस वक़्त तेरे लिए बस एक इंसान जाग रहा था।",
+      "और उसे भी इसके पैसे मिलते हैं।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। नींद तेरी उड़ी, घर उनका बना।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। उसे भी सोने दे।"
+  },
+  {
+    "id": "gym-0",
+    "language": "hinglish",
+    "facts": [
+      "Paid Cult (a gym) ₹1,999 on a Wednesday. The same day, ordered in from Swiggy and Blinkit."
+    ],
+    "fact": "gym",
+    "idea": {
+      "joke": "₹1,999 gym को। उस दिन exercise सिर्फ़ delivery वाले की हुई।",
+      "worry": "Fit वो हो रहा है, bill तेरा है।",
+      "cap": "इस बार सीढ़ियाँ तू उतर।"
+    },
+    "lines": [
+      "Cult में ₹1,999।",
+      "उसी दिन Swiggy और Blinkit।",
+      "उस दिन exercise सिर्फ़ delivery वाले की हुई।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। Fit वो हो रहा है, bill तेरा है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। इस बार सीढ़ियाँ तू उतर।"
+  },
+  {
+    "id": "saving-2",
+    "language": "hinglish",
+    "facts": [
+      "Spent ₹16,331 on ordering food."
+    ],
+    "fact": "saving",
+    "idea": {
+      "joke": "₹16,331. Invest तो तूने जमकर किया है, बस food app में। Returns उनके founder को मिल रहे हैं।",
+      "worry": "उनका IPO तेरी जेब से निकल रहा है।",
+      "cap": "Founder को थोड़ा struggle करने दे।"
+    },
+    "lines": [
+      "Food app से ₹16,331।",
+      "Invest तो तूने जमकर किया है।",
+      "बस food app में। Returns उनके founder को मिल रहे हैं।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। उनका IPO तेरी जेब से निकल रहा है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Founder को थोड़ा struggle करने दे।"
+  },
+  {
+    "id": "burst-3",
+    "language": "hinglish",
+    "facts": [
+      "On one Sunday, placed 5 separate quick-delivery orders."
+    ],
+    "fact": "burst",
+    "idea": {
+      "joke": "5 orders. आख़िरी वाले पे rider को map नहीं चाहिए था। उसने बस पूछा, \"अब क्या रह गया?\"",
+      "worry": "अब बस एक ही चीज़ रह गई है, पैसे।",
+      "cap": "कुछ रह गया? रहने दे।"
+    },
+    "lines": [
+      "रविवार को 5 orders।",
+      "आखिरी वाले पे rider को map नहीं चाहिए था।",
+      "उसने बस पूछा, \"अब क्या रह गया?\""
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। अब बस एक ही चीज़ रह गई है, पैसे।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। कुछ रह गया? रहने दे।"
+  },
+  {
+    "id": "food-2",
+    "language": "hinglish",
+    "facts": [
+      "Ordered food in 34 times."
+    ],
+    "fact": "food",
+    "idea": {
+      "joke": "34 orders. Rider को पता है तेरी कौन सी bell चलती है। पड़ोसी को तेरा नाम तक नहीं पता।",
+      "worry": "पड़ोसी से दोस्ती free थी।",
+      "cap": "इस बार bell पड़ोसी की बजा।"
+    },
+    "lines": [
+      "खाने के orders 34 बार।",
+      "Rider को पता है तेरी कौन सी bell चलती है।",
+      "पड़ोसी को तेरा नाम तक नहीं पता।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। पड़ोसी से दोस्ती free थी।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। इस बार bell पड़ोसी की बजा।"
+  },
+  {
+    "id": "cashback-0",
+    "language": "hinglish",
+    "facts": [
+      "Earned ₹11 cashback all month.",
+      "Spent ₹35,000 on things they did not need."
+    ],
+    "fact": "cashback",
+    "idea": {
+      "joke": "₹35,000 उड़ाए। ₹11 cashback आया। वो message देखकर एक second के लिए तुझे लगा, \"smart हूँ मैं\"। इतने पैसों में तूने वही एक second खरीदा है।",
+      "worry": "एक second काफ़ी महँगा पड़ा।",
+      "cap": "Smart लगना नहीं है, होना है।"
+    },
+    "lines": [
+      "₹11 cashback कमाया।",
+      "₹35,000 उड़ाए।",
+      "वो message देखकर एक second के लिए तुझे लगा, smart हूँ मैं। इतने पैसों में तूने वही एक second खरीदा है।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। एक second काफ़ी महँगा पड़ा।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Smart लगना नहीं है, होना है।"
+  },
+  {
+    "id": "weekend-0",
+    "language": "hinglish",
+    "facts": [
+      "A normal weekday costs ₹510.",
+      "A weekend day costs ₹2,304."
+    ],
+    "fact": "weekend",
+    "idea": {
+      "joke": "Weekday ₹510. Weekend का एक दिन ₹2,304. पूरे हफ़्ते एक समझदार इंसान। फिर weekend आते ही तेरा phone किसी और के हाथ लग जाता है।",
+      "worry": "वो \"कोई और\" बहुत महँगा है।",
+      "cap": "इस बार password बदल दे।"
+    },
+    "lines": [
+      "Weekday में ₹510।",
+      "Weekend का एक दिन ₹2,304।",
+      "पूरे हफ़्ते एक समझदार इंसान। फिर weekend आते ही तेरा phone किसी और के हाथ लग जाता है।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। वो \"कोई और\" बहुत महँगा है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। इस बार password बदल दे।"
+  },
+  {
+    "id": "late-3",
+    "language": "tamil",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான். அவருக்கும் அதுக்கு காசு குடுக்கணும்.",
+      "worry": "தூக்கம் போனது உனக்கு, வீடு கட்டுறது அவங்க.",
+      "cap": "அவரையாவது தூங்க விடு."
+    },
+    "lines": [
+      "Swiggy-ல 3:07 AM-க்கு order.",
+      "அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான்.",
+      "அவருக்கும் அதுக்கு காசு குடுக்கணும்."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. தூக்கம் போனது உனக்கு, வீடு கட்டுறது அவங்க.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். அவரையாவது தூங்க விடு."
+  },
+  {
+    "id": "saving-0",
+    "language": "tamil",
+    "facts": [
+      "Saved ₹500 this month.",
+      "Spent ₹16,331 on ordering food."
+    ],
+    "fact": "saving",
+    "idea": {
+      "joke": "சாப்பாடு ₹16,331. Saving ₹500. அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்.",
+      "worry": "இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.",
+      "cap": "இந்த தடவ sorry வேணாம், save பண்ணு."
+    },
+    "lines": [
+      "சாப்பாடு ₹16,331.",
+      "Saving ₹500.",
+      "அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ sorry வேணாம், save பண்ணு."
+  },
+  {
+    "id": "food-2",
+    "language": "tamil",
+    "facts": [
+      "Ordered food in 34 times."
+    ],
+    "fact": "food",
+    "idea": {
+      "joke": "34 orders. எந்த bell வேலை செய்யும்னு rider-க்குத் தெரியும். பக்கத்து வீட்டுக்கு உன் பேரே தெரியாது.",
+      "worry": "பக்கத்து வீட்டு friendship free தான்.",
+      "cap": "இந்த தடவ அவங்க bell-அ அடி."
+    },
+    "lines": [
+      "Food-ல 34 orders.",
+      "எந்த bell வேலை செய்யும்னு rider-க்குத் தெரியும்.",
+      "பக்கத்து வீட்டுக்கு உன் பேரே தெரியாது."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. பக்கத்து வீட்டு friendship free தான்.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ அவங்க bell-அ அடி."
+  },
+  {
+    "id": "late-0",
+    "language": "tamil",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. Swiggy மட்டும் தான் பண்ணும்: \"your order is on the way\".",
+      "worry": "இவ்ளோ குடுத்து நீ வாங்கினது notification மட்டும் தான்.",
+      "cap": "Swiggy-யும் தூங்கட்டும், நீயும் தூங்கு."
+    },
+    "lines": [
+      "Swiggy-ல 3:07 AM-க்கு order பண்ணிருக்க.",
+      "அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க.",
+      "Swiggy மட்டும் தான் பண்ணும்: \"your order is on the way\"."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இவ்ளோ குடுத்து நீ வாங்கினது notification மட்டும் தான்.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். Swiggy-யும் தூங்கட்டும், நீயும் தூங்கு."
+  },
+  {
+    "id": "late-2",
+    "language": "tamil",
+    "facts": [
+      "The latest of those nights, the order was placed at 3:07 AM, from Swiggy."
+    ],
+    "fact": "late",
+    "idea": {
+      "joke": "3:07 AM. அது பசி இல்ல. பசில யாரும் rider-அ map-ல zoom பண்ணிப் பாக்க மாட்டாங்க.",
+      "worry": "அந்த காசுக்கு rider இல்ல, map-ஏ வாங்கிருக்கலாம்.",
+      "cap": "Map-அ மூடு, கண்ணையும் மூடு."
+    },
+    "lines": [
+      "Swiggy-ல 3:07 AM-க்கு order.",
+      "அது பசி இல்ல.",
+      "பசில யாரும் rider-அ map-ல zoom பண்ணிப் பாக்க மாட்டாங்க."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. அந்த காசுக்கு rider இல்ல, map-ஏ வாங்கிருக்கலாம்.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். Map-அ மூடு, கண்ணையும் மூடு."
+  },
+  {
+    "id": "saving-2",
+    "language": "tamil",
+    "facts": [
+      "Spent ₹16,331 on ordering food."
+    ],
+    "fact": "saving",
+    "idea": {
+      "joke": "₹16,331. நீ நல்லா தான் invest பண்ணிருக்க.. ஆனா food app-ல. Returns எல்லாம் அவங்க founder-க்கு.",
+      "worry": "அவங்க IPO உன் pocket-ல இருந்து தான் வருது.",
+      "cap": "Founder கொஞ்சம் கஷ்டப்படட்டும்."
+    },
+    "lines": [
+      "₹16,331 food-க்கு.",
+      "நீ நல்லா தான் invest பண்ணிருக்க.. ஆனா food app-ல.",
+      "Returns எல்லாம் அவங்க founder-க்கு."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. அவங்க IPO உன் pocket-ல இருந்து தான் வருது.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். Founder கொஞ்சம் கஷ்டப்படட்டும்."
+  },
+  {
+    "id": "burst-1",
+    "language": "tamil",
+    "facts": [
+      "The smallest order that Sunday was ₹38."
+    ],
+    "fact": "burst",
+    "idea": {
+      "joke": "₹38 order. அந்த சின்ன order-க்கு ஒரு ஆள் helmet போட்டு, signal-ல நின்னு, படி ஏறி வந்தாரு. சிரிச்சுக்கிட்டே குடுத்தாரு. அவருக்கு எல்லாம் தெரியும்.",
+      "worry": "இது பொருளுக்கு bill இல்ல, எந்திரிக்காததுக்கு bill.",
+      "cap": "Helmet வேணாம், செருப்ப மாட்டிக்கிட்டு நீயே போ."
+    },
+    "lines": [
+      "Sunday-ல ₹38 order.",
+      "ஒரு ஆள் helmet போட்டு signal-ல நின்னு படி ஏறி வந்தாரு.",
+      "சிரிச்சுக்கிட்டே குடுத்தாரு, அவருக்கு எல்லாம் தெரியும்."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இது பொருளுக்கு bill இல்ல, எந்திரிக்காததுக்கு bill.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். Helmet வேணாம், செருப்ப மாட்டிக்கிட்டு நீயே போ."
+  },
+  {
+    "id": "gym-0",
+    "language": "tamil",
+    "facts": [
+      "Paid Cult (a gym) ₹1,999 on a Wednesday. The same day, ordered in from Swiggy and Blinkit."
+    ],
+    "fact": "gym",
+    "idea": {
+      "joke": "₹1,999 gym-க்கு. அன்னைக்கு exercise பண்ணது ஒரே ஒரு ஆள் தான்.. delivery rider.",
+      "worry": "Fit ஆகுறது அவரு, bill மட்டும் உனக்கு.",
+      "cap": "இந்த தடவ படி நீ இறங்கு."
+    },
+    "lines": [
+      "Cult-ல ₹1,999.",
+      "அன்னைக்கு exercise பண்ணது ஒரே ஒரு ஆள் தான்.",
+      "அவன் தான் delivery rider."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. Fit ஆகுறது அவரு, bill மட்டும் உனக்கு.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ படி நீ இறங்கு."
+  },
+  {
+    "id": "food-1",
+    "language": "tamil",
+    "facts": [
+      "Ordered food in 34 times."
+    ],
+    "fact": "food",
+    "idea": {
+      "joke": "34 orders. உன் வீட்ல இருக்குறது kitchen இல்ல. Parcel பிரிக்கிற room.",
+      "worry": "வாடகை குடுக்குற, ஆனா stove இன்னும் புதுசு.",
+      "cap": "Stove-அ on பண்ணிப் பாரு, கடிக்காது."
+    },
+    "lines": [
+      "34 orders.",
+      "உன் வீட்ல இருக்குறது kitchen இல்ல.",
+      "Parcel பிரிக்கிற room."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. வாடகை குடுக்குற, ஆனா stove இன்னும் புதுசு.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். Stove-அ on பண்ணிப் பாரு, கடிக்காது."
+  },
+  {
+    "id": "cashback-1",
+    "language": "tamil",
+    "facts": [
+      "Earned ₹11 cashback all month.",
+      "Spent ₹35,000 on things they did not need."
+    ],
+    "fact": "cashback",
+    "idea": {
+      "joke": "₹35,000 செலவு. ₹11 cashback. குழந்தை bill-அ பாக்கக் கூடாதுன்னு கைல மிட்டாய் குடுப்பாங்கள்ல.. அதே மிட்டாய் தான் இது.",
+      "worry": "மிட்டாய் முடிஞ்சு போச்சு, bill முடியல.",
+      "cap": "இந்த தடவ மிட்டாய் வேணாம், bill-அ பாரு."
+    },
+    "lines": [
+      "₹35,000 செலவு.",
+      "₹11 cashback வந்திருக்கு.",
+      "குழந்தை bill-அ பாக்கக் கூடாதுன்னு கைல மிட்டாய் குடுப்பாங்கள்ல.. அதே மிட்டாய் தான் இது."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. மிட்டாய் முடிஞ்சு போச்சு, bill முடியல.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ மிட்டாய் வேணாம், bill-அ பாரு."
+  },
+  {
+    "id": "salary-0",
+    "language": "tamil",
+    "facts": [
+      "By the 10th, 58% of the salary was gone."
+    ],
+    "fact": "salary",
+    "idea": {
+      "joke": "58%. சம்பளம் உன் account-ல தங்க வரல. Train மாற வந்துச்சு.",
+      "worry": "இவ்ளோ காசு உன் account வழியா சும்மா கடந்து போகுது.",
+      "cap": "இந்த தடவ சம்பளத்த கொஞ்சம் உக்கார சொல்லு."
+    },
+    "lines": [
+      "10th-க்குள்ள 58%.",
+      "சம்பளம் உன் account-ல தங்க வரல.",
+      "Train மாற வந்துச்சு."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இவ்ளோ காசு உன் account வழியா சும்மா கடந்து போகுது.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ சம்பளத்த கொஞ்சம் உக்கார சொல்லு."
+  },
+  {
+    "id": "weekend-0",
+    "language": "tamil",
+    "facts": [
+      "A normal weekday costs ₹510.",
+      "A weekend day costs ₹2,304."
+    ],
+    "fact": "weekend",
+    "idea": {
+      "joke": "Weekday ₹510. Weekend-ல ஒரு நாள் ₹2,304. வாரம் பூரா பொறுப்பான ஆள். Weekend வந்தா உன் phone வேற யார் கைலயோ இருக்கு.",
+      "worry": "அந்த \"வேற யாரோ\" ரொம்ப costly.",
+      "cap": "இந்த தடவ password-அ மாத்து."
+    },
+    "lines": [
+      "Weekday-ல ₹510.",
+      "Weekend-ல ஒரு நாள் ₹2,304.",
+      "வாரம் பூரா பொறுப்பான ஆள். Weekend வந்தா உன் phone வேற யார் கைலயோ இருக்கு."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. அந்த \"வேற யாரோ\" ரொம்ப costly.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ password-அ மாத்து."
+  }
+]

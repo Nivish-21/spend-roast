@@ -1,14 +1,15 @@
 // Left alone, a model reads the numbers back. A roast needs one sideways idea, so each kind of fact brings a few,
 // said the way people say them. Sarvam 105B builds the roast around one: the scene, the numbers, the worry, the cap.
+// In a Hindi voice "app" is heard as "आप", so it is always "food app" or the shop's own name.
 // {slots} are filled by code from that person's own facts. None names a man or a woman, so they fit anyone.
 // Each is { joke, worry, cap }: the picture, how the yearly line can end in it, and how the cap can call back to it.
 export const IDEAS = {
   hinglish: {
     late: [
       {
-        joke: '{clock}. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ app करता है: "your order is on the way".',
+        joke: '{clock}. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ {shop} करता है: "your order is on the way".',
         worry: 'इतने में तूने बस notifications खरीदे हैं।',
-        cap: 'App को भी सोने दे।',
+        cap: '{shop} को भी सोने दे।',
       },
       {
         joke: '{clock}. Restaurant वाले बर्तन धो चुके थे, gas बंद थी। फिर screen पे तेरा नाम आया। किसी ने कुछ नहीं कहा, बस gas वापस on कर दी।',
@@ -147,9 +148,9 @@ export const IDEAS = {
     ],
     food: [
       {
-        joke: '{orders} orders. App अब ये नहीं पूछता कि क्या चाहिए। बस पूछता है, "वही?"',
+        joke: '{orders} orders. Food app अब ये नहीं पूछता कि क्या चाहिए। बस पूछता है, "वही?"',
         worry: 'और जवाब हर बार "वही" था।',
-        cap: 'इस बार app पूछे "वही?", तो बोल, "नहीं।"',
+        cap: 'इस बार food app पूछे "वही?", तो बोल, "नहीं।"',
       },
       {
         joke: '{orders} orders. तेरे घर में kitchen नहीं है। वो packet खोलने का कमरा है।',
@@ -202,9 +203,9 @@ export const IDEAS = {
   tamil: {
     late: [
       {
-        joke: '{clock}. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. App மட்டும் தான் பண்ணும்: "your order is on the way".',
+        joke: '{clock}. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. {shop} மட்டும் தான் பண்ணும்: "your order is on the way".',
         worry: 'இவ்ளோ குடுத்து நீ வாங்கினது notification மட்டும் தான்.',
-        cap: 'App-உம் தூங்கட்டும், நீயும் தூங்கு.',
+        cap: '{shop}-யும் தூங்கட்டும், நீயும் தூங்கு.',
       },
       {
         joke: '{clock}. Hotel-ல பாத்திரம் கழுவி, stove-அ off பண்ணியாச்சு. அப்போ screen-ல உன் பேரு வந்துச்சு. யாரும் ஒண்ணும் பேசல.. மறுபடியும் stove-அ on பண்ணாங்க.',

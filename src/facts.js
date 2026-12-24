@@ -29,6 +29,7 @@ export function findFacts(rawRows) {
   const fun = out.filter((r) => FUN.has(r.cat));
   const of = (...cats) => fun.filter((r) => cats.includes(r.cat));
   const facts = [];
+  // shops: the names a roast may say. A total that spans shops names none, or "₹16,331 at one of them" gets through.
   const add = (id, sting, say, numbers, proof, extra = {}) =>
     facts.push({ id, sting, say, numbers, shops: uniq(proof.map((r) => r.shop).filter(Boolean)), days: [], proof: proof.map((r) => r.i), ...extra });
 
@@ -37,8 +38,7 @@ export function findFacts(rawRows) {
   const ordered = [...food, ...quick];
 
   if (food.length >= 6) {
-    const shops = [...by(food, (r) => r.shop)].sort((a, b) => b[1].length - a[1].length).slice(0, 2).map(([s]) => s);
-    add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops, slots: { orders: food.length } });
+    add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops: [], slots: { orders: food.length } });
   }
 
   // Only rows that print a time can prove a late night. A bank PDF has none, so it can never claim one.
@@ -48,7 +48,7 @@ export function findFacts(rawRows) {
     const [h, m] = last.time.split(':').map(Number);
     const clock = `${h === 0 ? 12 : h}:${String(m).padStart(2, '0')}`;
     add('late', 10, [`${late.length} orders were placed after midnight this month.`, `The latest of those nights, the order was placed at ${clock} AM, from ${last.shop}.`],
-      [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { night: true, slots: { late: late.length, clock: `${clock} AM` } });
+      [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { shops: [last.shop], night: true, slots: { shop: last.shop, late: late.length, clock: `${clock} AM` } });
   }
 
   const regular = top(by(of('cafe', 'shop', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
@@ -101,7 +101,7 @@ export function findFacts(rawRows) {
     if (we >= 4 && wd >= 10) {
       const wePer = sum(spend.filter((r) => isWeekend(r.date))) / we;
       const wdPer = sum(spend.filter((r) => !isWeekend(r.date))) / wd;
-      if (wePer >= 2 * wdPer && wdPer > 0) {
+      if (spend.length >= 20 && wePer >= 500_00 && wePer >= 2 * wdPer && wdPer > 0) {
         add('weekend', 6, [`A normal weekday costs ${inr(wdPer)}.`, `A weekend day costs ${inr(wePer)}.`], [n(rupees(wdPer), 'rupees'), n(rupees(wePer), 'rupees')], spend.filter((r) => isWeekend(r.date)), { shops: [], weekend: true, slots: { we: inr(wePer), wd: inr(wdPer) } });
       }
     }
@@ -117,7 +117,7 @@ export function findFacts(rawRows) {
 
   const saved = out.filter((r) => r.cat === 'saving');
   if (saved.length && food.length && sum(food) >= 5 * sum(saved)) {
-    add('saving', 9, [`Saved ${inr(sum(saved))} this month.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: uniq(food.map((r) => r.shop)).slice(0, 2), saving: true, slots: { saved: inr(sum(saved)), food: inr(sum(food)) } });
+    add('saving', 9, [`Saved ${inr(sum(saved))} this month.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: [], saving: true, slots: { saved: inr(sum(saved)), food: inr(sum(food)) } });
   }
 
   const cashback = rows.filter((r) => r.cat === 'cashback');
@@ -135,10 +135,14 @@ export function findFacts(rawRows) {
   return facts.sort((a, b) => b.sting - a.sting);
 }
 
-// The habit as people say it, for the lines that are spoken.
-const CAP_SPOKEN = {
-  hinglish: { food: 'खाने के orders', quick: 'quick delivery', cab: 'cabs', cafe: 'चाय-नाश्ता', shopping: 'online shopping', outing: 'बाहर घूमना' },
-  tamil: { food: 'food orders', quick: 'quick delivery', cab: 'cabs', cafe: 'டீ, snacks', shopping: 'online shopping', outing: 'outing' },
+// The two closing lines are arithmetic, so code says them. The habit is named the way people name it.
+const HABIT = {
+  hinglish: { food: 'खाने', quick: 'quick delivery', cab: 'cabs', cafe: 'चाय-नाश्ते', shopping: 'online shopping', outing: 'घूमने' },
+  tamil: { food: 'food', quick: 'quick delivery', cab: 'cab', cafe: 'டீ, snacks', shopping: 'online shopping', outing: 'outing' },
+};
+const CLOSING = {
+  hinglish: { worry: (habit, rs) => `${habit} पे साल के ${rs} से ज़्यादा।`, cap: (habit, rs) => `अगले महीने ${habit} पे ${rs}, बस।` },
+  tamil: { worry: (habit, rs) => `வருஷத்துக்கு ${habit}-க்கு ${rs}-க்கு மேல.`, cap: (habit, rs) => `அடுத்த மாசம் ${habit}-க்கு ${rs} தான்.` },
 };
 const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs', cafe: 'tea and snacks', shopping: 'online shopping', outing: 'going out' };
 
@@ -152,9 +156,11 @@ export function findCap(rawRows) {
   const cap = Math.floor(spent / 2 / 100_00) * 100;
   const yearly = Math.floor((spent * 12) / 100_000) * 1000; // whole thousands, rounded down: "more than" stays true
   return {
-    cat, name: CAP_NAMES[cat], spoken: { hinglish: CAP_SPOKEN.hinglish[cat], tamil: CAP_SPOKEN.tamil[cat] }, spent: rupees(spent), cap, saves: rupees(spent) - cap, yearly,
-    capSay: `Cap for next month: ${inr(cap * 100)} on ${CAP_NAMES[cat]}.`,
-    worrySay: `At this pace, ${CAP_NAMES[cat]} eats more than ${inr(yearly * 100)} in a year.`,
+    cat, name: CAP_NAMES[cat], spent: rupees(spent), cap, saves: rupees(spent) - cap, yearly,
+    closing: (language) => ({
+      worry: CLOSING[language].worry(HABIT[language][cat], inr(yearly * 100)),
+      cap: CLOSING[language].cap(HABIT[language][cat], inr(cap * 100)),
+    }),
     numbers: [n(cap, 'rupees'), n(yearly, 'rupees')],
     proof: rows.map((r) => r.i),
   };
