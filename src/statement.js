@@ -41,6 +41,7 @@ function timeIn(s) {
 const HEADS = [
   ['value', /^value ?(dt|date)/i],
   ['date', /^(txn|transaction|tran|post)? ?date\b/i],
+  ['time', /^(txn|transaction|tran)? ?time$/i],
   ['desc', /transaction ref|narration|description|remarks|particulars|details/i],
   ['ref', /chq|cheque|ref/i],
   ['out', /withdrawal|debit|^dr\b/i],
@@ -122,7 +123,8 @@ function bankRows(lines) {
       const isOut = Math.abs(middle(amount) - cols.out.end) <= Math.abs(middle(amount) - cols.in.end);
       const b = MONEY.exec(balance.s);
       const parts = words(l).map((c) => c.s);
-      rows.push({ date: d.date, time: null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), own: parts, tail: [], page: l.page });
+      const hour = cols.time && l.cells.find((c) => Math.abs(c.x - cols.time.x) < 25 && /^\d{1,2}:\d{2}/.test(c.s)); // only a table with a column for it has one
+      rows.push({ date: d.date, time: hour ? timeIn(hour.s) : null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), own: parts, tail: [], page: l.page });
       open = true;
     } else if (first && money.length) {
       unread++; // a dated row with an amount this code could not place
@@ -180,10 +182,15 @@ function payeeOf(text) {
 
 const UNKNOWN = 'Bank transfer';
 
-function named(r) {
+// Some tables print only who was paid. One line without codes proves nothing, since a coded one may have been cut in two;
+// a whole file of them does.
+const CODED = /\d{5,}|[/@*]|^(upi|neft|imps|rtgs|ach|nach|pos)\b/i;
+const printsNames = (rows) => rows.filter((r) => [...r.own, ...r.tail].some((p) => CODED.test(p))).length * 10 <= rows.length;
+
+function named(r, plain) {
   // A wrapped line may break a word or a space. Read it both ways and keep the one that is a known thing.
   const ways = [r.parts.join(''), r.parts.join(' ')];
-  const reads = ways.map((note) => ({ note, payee: payeeOf(note) }));
+  const reads = ways.map((note) => ({ note, payee: payeeOf(note) ?? (plain && note && !CODED.test(note) ? note : null) }));
   const all = ways.map((w) => shopOf(w, r.dir));
   // Medicine, loans and the rest are looked for in the whole narration, and so is a salary coming in.
   const whole = all.find((x) => x.cat === (r.dir === 'in' ? 'salary' : 'protected'));
@@ -280,12 +287,17 @@ function shortOf(lines, rows) {
 /** { rows, kind: 'bank' | 'app', badPages, unread }. badPages: where the balance does not add up. unread: payments seen and
  *  not understood, so the screen can say the month is not complete. Throws StatementError with a code a screen can explain. */
 export async function readStatement(bytes, password) {
-  const lines = await pdfLines(bytes, password);
+  return rowsFrom(await pdfLines(bytes, password));
+}
+
+/** The same, from lines already placed: { page, y, cells: [{ x, w, s }], text }. A scan read by Sarvam comes in here. */
+export function rowsFrom(lines) {
   const bank = bankRows(lines);
   if (bank?.rows.length) {
     const { rows, badPages } = prove(bank.rows, bank.opening);
     if (rows.length) {
-      const read = rows.map(named);
+      const plain = printsNames(rows);
+      const read = rows.map((r) => named(r, plain));
       const blank = rows.filter((r, i) => read[i].payee === UNKNOWN && !r.parts.some((p) => OPENS.test(p))).length;
       return { kind: 'bank', rows: read, badPages, unread: bank.unread + blank };
     }

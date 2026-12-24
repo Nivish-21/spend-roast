@@ -10,6 +10,7 @@ const { makeServer, SAY } = await import('../src/server.js');
 const { roast } = await import('../src/roast.js');
 const { PEOPLE, RECORDED } = await import('../src/people.js');
 const { limiter, gate, visitor } = await import('../src/limits.js');
+const { readCsv } = await import('../src/csv.js');
 const made = await import('./look-alikes.js');
 test.after(() => fs.rmSync(process.env.DATA_DIR, { recursive: true }));
 
@@ -30,7 +31,15 @@ const upload = (base, file, fields = {}, headers = {}) => {
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   return fetch(`${base}/api/statement`, { method: 'POST', body: form, headers });
 };
-const pdf = made.hdfc(PEOPLE.kabir.rows);
+const pdf = made.hdfc(readCsv(fs.readFileSync(new URL('../samples/kabir.csv', import.meta.url), 'utf8')));
+const read = JSON.parse(fs.readFileSync(new URL('../samples/kabir.read.json', import.meta.url), 'utf8'));
+const PNG = Buffer.from('89504e470d0a1a0a0000', 'hex');
+const pictures = (base, list, agreed) => {
+  const form = new FormData();
+  for (const p of list) form.append('page', new File([p], 'me.png'));
+  if (agreed) form.set('agreed', agreed);
+  return fetch(`${base}/api/statement`, { method: 'POST', body: form });
+};
 
 test('every recorded roast still passes the check against its month, and has a sound', () => {
   assert.ok(RECORDED.length >= 6);
@@ -97,6 +106,29 @@ test('every wrong file gets a calm sentence, never a raw fault', async (t) => {
     assert.equal(got.say, SAY[code]);
     assert.ok(res.status >= 400 && res.status < 500, `${code} ${res.status}`);
   }
+});
+
+test('a picture goes to Sarvam only after a yes, and never under the name the visitor gave it', async (t) => {
+  const sent = [];
+  const scan = async (files) => (sent.push(...files), read);
+  const base = await open(t, { scan });
+  assert.equal((await (await pictures(base, [PNG])).json()).code, 'not-agreed');
+  assert.equal((await (await pictures(base, [PNG], 'no')).json()).code, 'not-agreed');
+  assert.equal((await (await pictures(base, [Buffer.from('GIF89a')], 'yes')).json()).code, 'not-a-picture');
+  assert.equal((await (await pictures(base, Array(5).fill(PNG), 'yes')).json()).code, 'too-many-pictures');
+  assert.equal(sent.length, 0);
+  const [r, v] = await lines(await pictures(base, [PNG, PNG], 'yes'));
+  assert.ok(r.scanned && r.lines.length && v.audio);
+  assert.deepEqual(sent.map((f) => f.name), ['page-1.png', 'page-2.png']);
+});
+
+test('scans stop before the money for roasts is touched, and a visitor gets three a day', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const code = async (base) => { const res = await pictures(base, [PNG], 'yes'); return res.status === 200 ? 'ok' : (await res.json()).code; };
+  assert.equal(await code(await open(t, { money: () => 11, scan: async () => read })), 'no-scans');
+  assert.equal(await code(await open(t, { scan: broke })), 'no-scans');
+  const base = await open(t, { scan: async () => read });
+  assert.deepEqual([await code(base), await code(base), await code(base), await code(base)], ['ok', 'ok', 'ok', 'no-scans']);
 });
 
 test('a fault nobody expected says only that it was ours', async (t) => {

@@ -13,7 +13,7 @@ const PRICE = { ttsPerChar: 2 / 1000, inPerToken: 10 / 1e6, outPerToken: 25 / 1e
 
 export class SpendLimit extends Error {}
 export class SarvamError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, billed = false) { super(message); this.status = status; this.billed = billed; }
 }
 
 const ledger = path.join(DATA, 'spend.jsonl');
@@ -44,20 +44,21 @@ async function paid(what, worstRs, run) {
     count(rs);
     return value;
   } catch (e) {
-    if (!(e instanceof SarvamError)) count(worstRs); // no answer heard: it may have been billed, so count it as if it was
+    if (!(e instanceof SarvamError) || e.billed) count(worstRs); // no answer heard: it may have been billed, so count it as if it was
     throw e;
   } finally {
     held -= worst;
   }
 }
 
-async function call(url, body, timeoutMs) {
+/** body: an object goes as JSON, a FormData as it is, nothing at all makes it a GET. */
+async function call(url, body, timeoutMs, headers = {}) {
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new SarvamError('SARVAM_API_KEY is not set', 0);
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${API}${url}`, {
-      method: 'POST', headers: { 'api-subscription-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+      method: body ? 'POST' : 'GET', headers: { 'api-subscription-key': key, ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }), ...headers },
+      body: body instanceof FormData ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
     if (res.ok) return res.json();
     const detail = await res.json().catch(() => ({}));
@@ -101,5 +102,35 @@ export async function speak({ keep = false, text, speaker, language, pace = 1, p
       fs.writeFileSync(file, sound);
     }
     return { value: sound, rs: text.length * PRICE.ttsPerChar };
+  });
+}
+
+const PARSE_WAIT_MS = 90_000;
+
+/** Sarvam's Document AI reads pages that have no text in them. files: [{ bytes, name, type, pages }]. Returns its pages of
+ *  blocks as they come. Sarvam keeps what it is sent for up to 45 days, so the person is asked first; see server.js. */
+export function parsePages(files) {
+  const pages = files.reduce((t, f) => t + f.pages, 0);
+  return paid('document reading', pages * PRICE.parsePage, async () => {
+    const form = new FormData();
+    for (const f of files) form.append('file', new File([f.bytes], f.name, { type: f.type }));
+    form.set('language', 'en-IN');
+    form.set('output_format', 'json');
+    // The key makes a retry the same job, so a lost answer is not paid for twice.
+    const { job_id: id } = await call('/doc-ai/v1/job/parse', form, 60_000, { 'idempotency-key': crypto.randomUUID() });
+    const until = Date.now() + PARSE_WAIT_MS;
+    const at = `/doc-ai/v1/job/${encodeURIComponent(id)}`;
+    try {
+      for (let status = ''; !/^(completed|partially_completed)$/.test(status);) {
+        if (/^(failed|rejected)$/.test(status)) throw new Error(`document reading ${status}`);
+        if (Date.now() > until) throw new Error('document reading took too long');
+        await new Promise((r) => setTimeout(r, 700));
+        ({ status } = await call(`${at}/status`, null, 15_000));
+      }
+      const got = await call(`${at}/results`, null, 30_000);
+      return { value: got.documents.flatMap((d) => d.pages ?? []), rs: pages * PRICE.parsePage };
+    } catch (e) {
+      throw new SarvamError(e.message, e.status ?? 0, true); // the job was taken, so it is counted
+    }
   });
 }

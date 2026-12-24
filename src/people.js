@@ -1,11 +1,15 @@
-// The three invented people, their month, and the roasts recorded for them beforehand.
+// The three invented people, their month as Sarvam's Document AI read it off pictures of their statements
+// (scripts/read-samples.js), and the roasts recorded for them beforehand.
 import fs from 'node:fs';
-import { readCsv } from './csv.js';
+import { rowsFromScan } from './scan.js';
 import { again } from './roast.js';
 
 const at = (f) => new URL(`../samples/${f}`, import.meta.url);
 
-const load = (id, name, about) => ({ id, name, about, rows: readCsv(fs.readFileSync(at(`${id}.csv`), 'utf8')) });
+const load = (id, name, about) => {
+  const pages = JSON.parse(fs.readFileSync(at(`${id}.read.json`), 'utf8'));
+  return { id, name, about, pages: pages.length, rows: rowsFromScan(pages).rows };
+};
 export const PEOPLE = Object.fromEntries([
   load('kabir', 'Kabir', 'Orders dinner at 3 AM'),
   load('divya', 'Divya', 'The courier knows the way'),

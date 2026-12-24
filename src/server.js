@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
 import { roast as writeRoast } from './roast.js';
-import { left } from './sarvam.js';
+import { left, parsePages } from './sarvam.js';
+import { rowsFromScan } from './scan.js';
 import { PEOPLE, recorded } from './people.js';
 import { LANGUAGES, anyVoice, say as sayAloud } from './voice.js';
 import { limiter, gate, visitor } from './limits.js';
@@ -15,6 +16,8 @@ import { limiter, gate, visitor } from './limits.js';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
+const MAX_PICTURES = 4;
+const SCAN_NEEDS_RS = 12; // reading a scan costs four roasts, so it stops first and leaves the rest for them
 const FORM_ROOM = 64 * 1024; // the password, the language and the form's own wrapping
 
 // What a visitor reads when something does not work. Nothing else about a fault ever leaves the server.
@@ -26,7 +29,11 @@ export const SAY = {
   'wrong-password': 'That password did not open it. Banks often use your name and date of birth, or your customer ID.',
   broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
   'too-slow': 'This one took too long to read. Download just last month and try again.',
-  picture: 'This one is a picture of a statement, so there is no text in it to read. Download the PDF from your bank or UPI app.',
+  picture: 'This one is a picture, so Sarvam has to read it, and keeps it for up to 45 days. Cover your name and account number first.',
+  'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which never leaves here.',
+  'not-a-picture': 'Pictures have to be PNG or JPG.',
+  'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
+  'no-scans': 'Pictures cannot be read right now. The PDF from your bank or UPI app still works.',
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
   'too-clean': 'Nothing to roast. No late-night orders, no habit that adds up. Annoyingly sensible. Try another month.',
@@ -81,8 +88,11 @@ async function formOf(req) {
   const form = await new Response(body, { headers: { 'content-type': type } }).formData().catch(() => { throw new Told('no-file'); });
   const text = (k, most) => (typeof form.get(k) === 'string' ? form.get(k).slice(0, most) : '');
   const file = form.get('file');
-  return { file: file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null, password: text('password', 200) || undefined, language: languageOf(text('language', 20)), seen: seenOf(text('seen', 2000)) };
+  return { file: file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null, password: text('password', 200) || undefined, language: languageOf(text('language', 20)), seen: seenOf(text('seen', 2000)), agreed: text('agreed', 5) === 'yes', pictures: await Promise.all(form.getAll('page').filter((p) => p instanceof File).slice(0, MAX_PICTURES + 1).map(async (p) => Buffer.from(await p.arrayBuffer()))) };
 }
+
+/** What a picture is by its first bytes, whatever it says it is. */
+const pictureType = (b) => (b.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? 'png' : b.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex')) ? 'jpeg' : null);
 
 const languageOf = (s) => (LANGUAGES.includes(s) ? s : LANGUAGES[0]);
 const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.test(x)).slice(0, 100);
@@ -91,14 +101,15 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, money = left, behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
   const files = pageFiles(dir);
   const mayAsk = limiter([[40, 10 * MINUTE]], now);
   const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
   const mayPay = limiter([[6, HOUR], [15, 24 * HOUR]], now); // roasts that cost money
+  const mayScan = limiter([[3, 24 * HOUR]], now);
   const reading = gate(2, 6); // each statement may take 192 MB while it is read
 
-  const people = Object.values(PEOPLE).map(({ id, name, about }) => ({ id, name, about }));
+  const people = Object.values(PEOPLE).map(({ id, name, about, pages, rows }) => ({ id, name, about, pages, payments: rows.length }));
 
   // The words go out as soon as they are true, the voice a second or two later, on the same answer: one JSON object to a line.
   const start = (res) => res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
@@ -141,18 +152,29 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     return speakTo(res, await write(person.rows, language, { seen }), language, true);
   }
 
+  /** Only with a yes: this is the one thing a visitor gives us that leaves this server. The page has already covered what they hid. */
+  async function readPictures(who, pictures, agreed) {
+    if (!agreed) throw new Told('not-agreed');
+    if (pictures.length > MAX_PICTURES) throw new Told('too-many-pictures');
+    const types = pictures.map(pictureType);
+    if (types.includes(null)) throw new Told('not-a-picture');
+    if (money() < SCAN_NEEDS_RS || !mayScan(who)) throw new Told('no-scans', 503);
+    const pages = await scan(pictures.map((bytes, i) => ({ bytes, name: `page-${i + 1}.${types[i]}`, type: `image/${types[i]}`, pages: 1 }))).catch((e) => { note('scan', e); throw new Told('no-scans', 503); });
+    return rowsFromScan(pages);
+  }
+
   async function statement(req, res, who) {
     if (!mayRead(who)) throw new Told('slow', 429);
-    const { file, password, language, seen } = await formOf(req);
-    if (!file) throw new Told('no-file');
-    const turn = await reading(() => read(file, password));
+    const { file, password, language, seen, agreed, pictures } = await formOf(req);
+    if (!file && !pictures.length) throw new Told('no-file');
+    const turn = await reading(() => (pictures.length ? readPictures(who, pictures, agreed) : read(file, password)));
     if (turn.busy) throw new Told('busy', 503);
     const { rows, badPages, unread } = turn.value;
     // Out of money or out of turns, the roast is still theirs and still true: written from the joke book, not spoken.
     const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
     const roast = await write(rows, language, { seen, ...(unpaid && { write: async () => null }) });
     if (!roast) throw new Told('too-clean', 422);
-    return speakTo(res, roast, language, false, { badPages, unread, ...(unpaid && { unpaid }) });
+    return speakTo(res, roast, language, false, { badPages, unread, scanned: pictures.length > 0, ...(unpaid && { unpaid }) });
   }
 
   async function answer(req, res) {

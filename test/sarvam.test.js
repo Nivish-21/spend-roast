@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-test-'));
-process.env.SPEND_LIMIT_RS = '1';
+process.env.SPEND_LIMIT_RS = '3';
 process.env.SARVAM_API_KEY = 'not-a-key';
 const { speak, spent, SpendLimit } = await import('../src/sarvam.js');
 test.after(() => fs.rmSync(process.env.DATA_DIR, { recursive: true }));
@@ -23,9 +23,9 @@ test('the same words are paid for once', async () => {
 
 test('ten calls at once cannot pass the limit together', async () => {
   globalThis.fetch = async () => (await new Promise((r) => setTimeout(r, 5)), answer());
-  const all = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => say(String(i).repeat(100))));
+  const all = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => say(String(i).repeat(200))));
   assert.ok(all.some((r) => r.reason instanceof SpendLimit));
-  assert.ok(spent() <= 1, `spent ${spent()}`);
+  assert.ok(spent() <= 3, `spent ${spent()}`);
 });
 
 test('a call that never answered is counted as paid', async () => {
@@ -41,4 +41,22 @@ test('a real person\'s roast is never written to disk', async () => {
   const before = files();
   assert.equal(String(await say('q', false)), 'mp3');
   assert.equal(files(), before);
+});
+
+test('reading pages is counted once the job is taken, even when it fails, and not when it is refused', async () => {
+  const { parsePages } = await import('../src/sarvam.js');
+  const page = [{ bytes: Buffer.from('x'), name: 'page-1.png', type: 'image/png', pages: 1 }];
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status });
+  const start = spent();
+  globalThis.fetch = async () => json({ error: { message: 'no' } }, 400);
+  await assert.rejects(parsePages(page));
+  assert.equal(spent(), start);
+  const asked = [];
+  globalThis.fetch = async (url, o) => {
+    asked.push([o.method, String(url).replace('https://api.sarvam.ai', '')]);
+    return json(url.endsWith('/parse') ? { job_id: 'j1' } : { status: 'failed' });
+  };
+  await assert.rejects(parsePages(page), { billed: true });
+  assert.ok(Math.abs(spent() - start - 0.59) < 1e-9);
+  assert.deepEqual(asked, [['POST', '/doc-ai/v1/job/parse'], ['GET', '/doc-ai/v1/job/j1/status']]);
 });
