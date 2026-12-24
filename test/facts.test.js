@@ -133,3 +133,32 @@ test('a company name cut short or glued by a bank is still that company, and a p
   for (const [n, shop] of Object.entries({ 'Zomato L': 'Zomato', 'ZOMATO LIMI': 'Zomato', 'SWIGGY LIMI': 'Swiggy', 'Swiggy Pr': 'Swiggy', 'Blinkit CommercePvt Ltd': 'Blinkit', 'Myntra Designs PrivateLimited': 'Myntra', 'UBER INDIA SYST': 'Uber' })) assert.equal(shopOf(n).shop, shop, n);
   for (const n of ['Uber K', 'Uber Kumar', 'Swiggy Suresh', 'Zomato Lakshmi', 'L Zomato Kumar', 'Amazon P', 'Flipkart P', 'Zomato Pay', 'Netflix Raj', 'Bhavani Tech', 'Zomato Dist', 'Swiggy Din']) assert.ok(!FUN.has(shopOf(n).cat), n);
 });
+
+test('every figure in a fact can be worked out again from the payments shown as its proof', () => {
+  // Worked out here from the proof alone, a different way from the code that made the fact.
+  const total = (rs) => Math.floor(rs.reduce((t, r) => t + r.amount, 0) / 100);
+  const late = (r) => r.time && r.time < '05:00';
+  const weekend = (r) => [0, 6].includes(new Date(`${r.date}T00:00:00Z`).getUTCDay());
+  const least = (rs) => Math.floor(Math.min(...rs.map((r) => r.amount)) / 100);
+  const again = {
+    food: (p) => [p.length, total(p)], shopping: (p) => [p.length, total(p)], small: (p) => [p.length, 100, total(p)], spread: (p) => [total(p)],
+    late: (p) => { assert.ok(p.every(late)); const last = p.map((r) => r.time).sort().at(-1); return [p.length, total(p), `${Number(last.slice(0, 2)) || 12}${last.slice(2)}`, '12:00']; },
+    regular: (p) => [new Set(p.map((r) => r.date)).size, total(p)], subs: (p) => [new Set(p.map((r) => r.shop)).size, total(p)],
+    gym: (p) => { const g = p.filter((r) => r.cat === 'gym'); const o = p.filter((r) => r.cat !== 'gym'); return [total(g), o.length, total(o)]; },
+    burst: (p) => [p.length, least(p)], cabs: (p) => [p.length, total(p), least(p)],
+    saving: (p) => [total(p.filter((r) => r.cat === 'saving')), total(p.filter((r) => r.cat !== 'saving'))],
+    cashback: (p) => [total(p.filter((r) => r.dir === 'in')), total(p.filter((r) => r.dir === 'out'))],
+    weekend: (p) => [Math.floor(p.filter((r) => !weekend(r)).reduce((t, r) => t + r.amount, 0) / 21 / 100), Math.floor(p.filter(weekend).reduce((t, r) => t + r.amount, 0) / 9 / 100)], // November 2026: 21 weekdays, 9 weekend days
+  };
+  const met = new Set();
+  for (const person of ['kabir', 'divya', 'imran']) {
+    const month = readCsv(fs.readFileSync(new URL(`../samples/${person}.csv`, import.meta.url), 'utf8'));
+    const tagged = tag(month);
+    for (const f of findFacts(month)) {
+      met.add(f.id);
+      if (f.id === 'salary') continue; // its figure is a share of the salary, and a salary is never shown
+      assert.deepEqual(f.numbers.map((x) => x.value), again[f.id](f.proof.map((i) => tagged[i])), `${person} ${f.id}`);
+    }
+  }
+  assert.ok(met.size >= 11, [...met].join());
+});

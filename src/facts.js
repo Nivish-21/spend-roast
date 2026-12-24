@@ -132,7 +132,7 @@ export function findFacts(rawRows) {
       const wePer = sum(spend.filter((r) => isWeekend(r.date))) / we;
       const wdPer = sum(spend.filter((r) => !isWeekend(r.date))) / wd;
       if (spend.length >= 20 && !oneOff && wePer >= 500_00 && wePer >= 2 * wdPer && wdPer > 0) {
-        add('weekend', 6, [`A normal weekday costs ${inr(wdPer)}.`, `A weekend day costs ${inr(wePer)}.`], [n(rupees(wdPer), 'rupees'), n(rupees(wePer), 'rupees')], spend.filter((r) => isWeekend(r.date)), { shops: [], weekend: true, slots: { we: inr(wePer), wd: inr(wdPer) } });
+        add('weekend', 6, [`A normal weekday costs ${inr(wdPer)}.`, `A weekend day costs ${inr(wePer)}.`], [n(rupees(wdPer), 'rupees'), n(rupees(wePer), 'rupees')], spend, { shops: [], weekend: true, slots: { we: inr(wePer), wd: inr(wdPer) } });
       }
     }
   }
@@ -152,7 +152,7 @@ export function findFacts(rawRows) {
 
   const cashback = rows.filter((r) => r.cat === 'cashback');
   if (cashback.length && !oneOff && sum(fun) > 100 * sum(cashback)) {
-    add('cashback', 8, [`Earned ${inr(sum(cashback))} cashback all month.`, `Spent ${inr(sum(fun))} on things they did not need.`], [n(rupees(sum(cashback)), 'rupees'), n(rupees(sum(fun)), 'rupees')], cashback, { shops: [], slots: { back: inr(sum(cashback)), fun: inr(sum(fun)) } });
+    add('cashback', 8, [`Earned ${inr(sum(cashback))} cashback all month.`, `Spent ${inr(sum(fun))} on things they did not need.`], [n(rupees(sum(cashback)), 'rupees'), n(rupees(sum(fun)), 'rupees')], [...cashback, ...fun], { shops: [], slots: { back: inr(sum(cashback)), fun: inr(sum(fun)) } });
   }
 
   const cabs = of('cab');

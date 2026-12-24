@@ -165,6 +165,7 @@ function finish() {
   big.style.setProperty('--fit', `${Math.max(44, Math.min(room / 0.95, (big.clientWidth * 0.98) / ratio, 260))}px`);
   $('skip').hidden = true;
   $('replay').hidden = false;
+  if (scrollY < $('card').offsetHeight) scrollTo({ top: 0, behavior: 'instant' }); // unless they are already down among the payments
   if (!roast.quiet) $('hush').textContent = roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Spoken just now by Sarvam Bulbul.';
   showRows(roast);
   showWords(roast, language);

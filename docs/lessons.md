@@ -21,3 +21,4 @@
 - A visitor behind a proxy that adds a port number looked new on every request. Broken assumption: an address is only an address. Guarded by the address test in test/server.test.js.
 - "Your statement never left this phone" was shown after the server had read it. Broken assumption: a failed request never arrived. A page may only say what it knows. Guarded by the wording test in test/ask.test.js.
 - "Asked together, so one slow answer does not hold up the others" was false: the code waited for all of them. The first good draft now wins and nobody waits past ten seconds. Guarded by the last test in test/roast.test.js.
+- The cashback roast said ₹49,346 and showed one ₹14 payment as its proof. Broken assumption: a fact's proof is the rows it is named after. Guarded by the test that works every figure out again from its proof alone.
