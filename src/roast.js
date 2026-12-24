@@ -28,20 +28,30 @@ function asWritten(fact, idea, cap, language) {
 }
 
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
-export async function roast(all, language, { seen = [], random = Math.random, write = draft } = {}) {
+export async function roast(all, language, { seen = [], random = Math.random, write = draft, onFault = report } = {}) {
   const rows = lastFullMonth(all); // three months in one file are not "this month"
   const facts = findFacts(rows);
   const cap = findCap(rows);
   if (!facts.length || !cap) return null;
-  const { id, fact, idea } = draw(facts, language, seen, random);
-  const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, amount }) => ({ date, time, payee, amount }));
-  const more = { id, rows: proof, spent: cap.spent, limit: cap.cap, habit: cap.name };
-  // Asked together, so one slow or wrong answer does not hold up the other two.
-  const got = await Promise.allSettled(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })));
-  const good = got.map((g) => g.value).find((d) => d && !d.why.length);
-  if (good) return { ...more, lines: good.lines, worry: good.worry, cap: good.cap, by: 'sarvam-105b' };
-  const plain = asWritten(fact, idea, cap, language);
-  const why = check(plain, [fact], cap, language, plain.idea);
-  if (why.length) throw new Error(`an idea of ours fails our own check: ${id} ${language}: ${why.join('; ')}`);
-  return { ...more, lines: plain.lines, worry: plain.worry, cap: plain.cap, by: 'idea' };
+  const passed = [...seen];
+  for (let left = choices(facts, language).length; left > 0; left--) {
+    const { id, fact, idea } = draw(facts, language, passed, random);
+    const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, amount }) => ({ date, time, payee, amount }));
+    const more = { id, rows: proof, spent: cap.spent, limit: cap.cap, habit: cap.name };
+    const plain = asWritten(fact, idea, cap, language);
+    if (check(plain, [fact], cap, language, plain.idea).length) {
+      onFault(id, language);
+      passed.push(id);
+      continue; // this joke does not fit this person; there are others
+    }
+    // Asked together, so one slow or wrong answer does not hold up the other two.
+    const got = await Promise.allSettled(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })));
+    const good = got.map((g) => g.value).find((d) => d && !d.why.length);
+    const { lines, worry, cap: limit } = good ?? plain;
+    return { ...more, lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea' };
+  }
+  return null;
 }
+
+// Only the joke's own name goes to the log, never a word of the person's.
+const report = (id, language) => console.error(`idea ${id} (${language}) did not pass its own check`);

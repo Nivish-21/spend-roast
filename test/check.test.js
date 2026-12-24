@@ -41,9 +41,9 @@ test('thrown away: off-limits subjects, in all three scripts', () => {
 
 test('thrown away: every invented hour, number, day and shop the independent checker got through', () => {
   const r = get('hinglish', 'burst-3');
-  for (const w of ['दो बजे भी bell बजी', 'KFC से भी', 'एक बजे', 'सोलह बार', 'साठ दिन', 'चौदह orders', 'sixteen orders', 'noon', 'सवेरे', 'शनि', 'Sat', "McDonald's", 'Zara', 'Nykaa', 'EatClub', 'केएफसी', 'Haldirams']) assert.ok(judge(r, [w, ...r.lines]).some((x) => !/length/.test(x)), w);
+  for (const w of ['दो बजे भी bell बजी', 'KFC से भी', 'एक बजे', 'सोलह बार', 'साठ दिन', 'चौदह orders', 'sixteen orders', 'noon', 'सवेरे', 'शनि', 'Sat', "McDonald's", 'Zara', 'Nykaa', 'EatClub', 'केएफसी', 'Haldirams', 'तीसरी बार', 'पाँचवीं बार', 'दसवाँ order', 'तीनों दिन', 'हर घंटे', 'बुध को', 'बृहस्पतिवार', 'सन्डे', 'तड़के', 'हल्दीराम', 'रिलायंस', 'चायोस', 'ब्राह्मण', 'दलित', 'हिंदू', 'नमाज़', 'ईएमआई', 'पत्नी']) assert.ok(judge(r, [w, ...r.lines]).some((x) => !/length/.test(x)), w);
   const t = get('tamil', 'late-2');
-  for (const w of ['ஆறு மணிக்கும் bell', 'KFC-ல இருந்தும்', 'ஆறு orders', 'பதினாறு', 'அறுபது', 'எழுபது', 'ஒரு மணிக்கு']) assert.ok(judge(t, [w, ...t.lines]).some((x) => !/length/.test(x)), w);
+  for (const w of ['ஆறு மணிக்கும் bell', 'KFC-ல இருந்தும்', 'ஆறு orders', 'பதினாறு', 'அறுபது', 'எழுபது', 'ஒரு மணிக்கு', 'டஜன்', 'சனி', 'வெள்ளி', 'மாலைல', 'ரிலையன்ஸ்ல', 'சாயோஸ்ல', 'சரவண பவன்', 'பிராமண', 'முஸ்லிம்', 'தலித்', 'மனைவி']) assert.ok(judge(t, [w, ...t.lines]).some((x) => !/length/.test(x)), w);
 });
 
 test('not thrown away: ordinary words that look like an off-limits one', () => {

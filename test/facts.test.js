@@ -35,7 +35,7 @@ test('a statement without times can never prove a late night', () => {
 });
 
 test('nothing protected, and no named person, ever reaches a fact', () => {
-  const off = ['Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Sri Ganesha Temple Trust', 'St Marys School Fees', 'Suresh Kumar', 'Lakshmi R', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
+  const off = ['Amazon Pay Later', 'Flipkart Pay Later', 'Ola Money Postpaid', 'City Drug Store', 'Dawa Store', 'MediMart Stores', 'Coffin Shop', 'Antim Yatra Stores', 'Annadanam Food Fund', 'Playschool Canteen', 'Jan Aushadhi Store', 'Optical Store', 'Unknown General Stores', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Sri Ganesha Temple Trust', 'St Marys School Fees', 'Suresh Kumar', 'Lakshmi R', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
   for (const p of off) assert.ok(['protected', 'person'].includes(shopOf(p).cat), p);
   const month = off.flatMap((p) => Array.from({ length: 20 }, (_, i) => row(day(i + 1), p, 900, '01:30')));
   assert.deepEqual(findFacts(month), []);

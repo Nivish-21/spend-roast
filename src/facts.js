@@ -3,7 +3,7 @@
 import { shopOf } from './shops.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing', 'shop']);
+const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing']);
 const LATE_FROM = 0;
 const LATE_TO = 5; // up to 04:59
 
@@ -68,7 +68,7 @@ export function findFacts(rawRows) {
       [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { shops: [last.shop], night: true, slots: { shop: last.shop, late: late.length, clock: `${clock} AM` } });
   }
 
-  const regular = top(by(of('cafe', 'shop', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
+  const regular = top(by(of('cafe', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
   if (regular) {
     const [shop, visits] = regular;
     const days = uniq(visits.map((r) => r.date)).length;

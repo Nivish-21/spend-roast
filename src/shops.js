@@ -2,13 +2,13 @@
 // Order matters: protected things are caught first, so nothing below can ever make a joke of them.
 
 const PROTECTED = [
-  ['health', /\b(hospitals?|clinics?|pharm\w*|aushadh\w*|ayurved\w*|homeo\w*|dispensary|surgical\w*|optic\w*|eye ?care|lens\w*|hearing|maternity|fertility|scans?|x-?ray|blood|health\w*|wellness|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
-  ['debt', /\b(loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
+  ['health', /\b(hospitals?|clinics?|pharm\w*|aushadh\w*|ayurved\w*|homeo\w*|dispensary|surgical\w*|optic\w*|eye ?care|lens\w*|hearing|maternity|fertility|scans?|x-?ray|blood|health\w*|wellness|drugs?|dawa\w*|davakhana|medi(?!a\b|um|tat|terr|ev)\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
+  ['debt', /\b(pay ?later|postpaid|bnpl|mortgage|pawn\w*|chit ?funds?|micro ?fin\w*|capital|mpokket|stashfin|kissht|zest ?money|early ?salary|loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
   ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
   ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
-  ['school', /\b(schools?|college|university|vidyalaya\w*|tuitions?|fees?|academy|institute|byju\w*|exam\w*)\b/i],
-  ['funeral', /\b(funeral|cremat\w*|burial|cemetery|mortuary|shraddh|last rites)\b/i],
-  ['charity', /\b(ngo|foundation|relief fund|charit\w*|ketto|milaap|giveindia)\b/i],
+  ['school', /\b(schools?|college|university|vidyalaya\w*|tuitions?|play ?schools?|pre ?schools?|nursery|kindergarten|creche|day ?care|madrasa\w*|fees?|academy|institute|byju\w*|exam\w*)\b/i],
+  ['funeral', /\b(funeral|coffins?|antim|obituar\w*|memorial|cremat\w*|burial|cemetery|mortuary|shraddh|last rites)\b/i],
+  ['charity', /\b(ngo|funds?|orphan\w*|old ?age|annadan\w*|langar|gau ?shala|go ?shala|waqf|wakf|foundation|relief fund|charit\w*|ketto|milaap|giveindia)\b/i],
   ['betting', /\b(dream11|my11circle|rummy\w*|bet\w{0,3}|casino|lottery|poker\w*|mpl)\b/i],
 ];
 
@@ -51,13 +51,13 @@ const SHOPS = [
   ['', 'bill', /\b(electricity|bescom|tneb|tangedco|bses|water board|gas|airtel|jio|vi postpaid|vodafone|bsnl|broadband|recharge|rent|maintenance|society|pg|hostel|petrol|fuel|hpcl|bpcl|indian ?oil|metro|irctc|fastag|tax)\b/i],
 ];
 
-// A shop we do not know by name is only fair game when its own name says it is a business.
-// Anything else may be a person, and people are never joked about.
+// A shop we do not know by name is only fair game when its own name says what it sells, and that is a treat.
+// "Stores", "Mart" and "Shop" say nothing: that is how a drug store or a coffin shop would get in. Anything else may be
+// a person, and people are never joked about.
 const BUSINESS = [
   ['cafe', /\b(tea|chai|coffee|cafe|juice|bakery|bakers|cakes?|ice ?cream|sweets|snacks|chaat|tiffin|darshini|canteen|parlour)\b/i],
   ['outing', /\b(bar|pub|lounge|brew\w*|taproom|club|cinemas?|bowling|arcade)\b/i],
   ['food', /\b(restaurant|biryani|hotel|dhaba|kitchen|foods?|pizza|burger|momos?|shawarma|mess|bhavan|grill)\b/i],
-  ['shop', /\b(stores?|mart|supermarket|traders|enterprises|kirana|provision|general|stationer\w*|salon|spa|retail|shop|stall|electronics|fashions?)\b/i],
 ];
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();

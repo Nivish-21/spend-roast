@@ -79,6 +79,21 @@ export function sbi(rows) {
   return makePdf(pages, 7);
 }
 
+/** SBI's other wording: "WDL TFR" beside the amounts, the payment itself below. */
+export function sbiOld(rows, { step = 10, first = 'WDL TFR' } = {}) {
+  const pages = [];
+  let y = Infinity;
+  for (const [i, r] of rows.entries()) {
+    const { y: yr, m, d } = parts(r);
+    const lines = [/salary/i.test(r.payee) ? 'DEP TFR' : first, ...chunk(/salary/i.test(r.payee) ? `NEFT*ICIC0000001*N${ref(i)}*${r.payee}` : `UPI/${r.dir === 'out' ? 'DR' : 'CR'}/${ref(i)}/${r.payee}/YESB/pay.${i}@ybl/Payment`, 40)];
+    if (y + lines.length * step > 770) { pages.push([[30, 90, 'Txn Date'], [130, 90, 'Description'], [330, 90, 'Ref No./Cheque No.'], [440, 90, 'Debit', R], [510, 90, 'Credit', R], [582, 90, 'Balance', R]]); y = 110; }
+    lines.forEach((s, k) => pages.at(-1).push([130, y + k * step, s]));
+    pages.at(-1).push([30, y, `${d}/${m}/${yr}`], [r.dir === 'out' ? 440 : 510, y, money(r.amount), R], [582, y, money(r.balance), R]);
+    y += lines.length * step;
+  }
+  return makePdf(pages, 7);
+}
+
 export function icici(rows) {
   const blocks = rows.map((r, i) => {
     const { y, m, d } = parts(r);

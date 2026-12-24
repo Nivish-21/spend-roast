@@ -6,6 +6,7 @@ import { findFacts, findCap } from '../src/facts.js';
 import { roast, choices } from '../src/roast.js';
 
 const people = Object.fromEntries(['kabir', 'divya', 'imran'].map((p) => [p, readCsv(fs.readFileSync(new URL(`../samples/${p}.csv`, import.meta.url), 'utf8'))]));
+const loud = (id, language) => { throw new Error(`our own idea ${id} ${language} fails our own check`); };
 const broken = async () => { throw new Error('Sarvam is down'); };
 
 test('all three invented months add up', () => {
@@ -18,7 +19,7 @@ test('with the writer down, every idea still makes a true roast, for every perso
     const all = choices(findFacts(rows), language);
     for (let i = 0; i < all.length; i++) {
       const seen = all.filter((_, k) => k !== i).map((c) => c.id);
-      const r = await roast(rows, language, { seen, write: broken }); // throws if one of our own ideas fails the check
+      const r = await roast(rows, language, { seen, write: broken, onFault: loud }); // throws if one of our own ideas fails the check
       assert.equal(r.id, all[i].id);
       assert.ok(r.rows.length);
       made++;
@@ -47,17 +48,24 @@ test('the three people have different habits to cap', () => {
 });
 
 test('random months from a long list of real shop names always end in a roast', async () => {
-  const names = ['Swiggy', 'Zomato', 'Burger King', 'Pizza Hut', 'Behrouz Biryani', 'Wow Momo', 'Bhai Bhai Hotel', 'KFC', 'Cafe 99', 'Amma Mess', 'Sai Ram Sweets', '7 Eleven Store', 'Blinkit', 'Zepto', 'Swiggy Instamart', 'Uber', 'Rapido', 'Starbucks', 'Myntra', 'Zara Retail', 'Netflix', 'Spotify', 'Hotstar', 'Groww SIP', 'Fat Belly Kitchen', 'Sunday Bakery', "Domino's Pizza", 'Night Owl Cafe', 'Cult.fit', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Suresh Kumar'];
+  const names = ['Swiggy', 'Zomato', 'Burger King', 'Pizza Hut', 'Behrouz Biryani', 'Wow Momo', 'Bhai Bhai Hotel', 'KFC', 'Cafe 99', 'Hotel 37', 'A2B Sweets', 'Star 9 Bakery', '99 Pancakes Cafe', 'Amma Mess', 'Sai Ram Sweets', '7 Eleven Store', 'Blinkit', 'Zepto', 'Swiggy Instamart', 'Uber', 'Rapido', 'Starbucks', 'Myntra', 'Zara Retail', 'Netflix', 'Spotify', 'Hotstar', 'Groww SIP', 'Fat Belly Kitchen', 'Sunday Bakery', "Domino's Pizza", 'Night Owl Cafe', 'Cult.fit', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Suresh Kumar'];
   let n = 7;
   const random = () => (n = (n * 48271) % 2147483647) / 2147483647; // the same months every run
   let made = 0;
   for (let k = 0; k < 400; k++) {
     const some = names.filter(() => random() < 0.4);
     const rows = Array.from({ length: 20 + Math.floor(random() * 80) }, () => ({ date: `2026-11-${String(1 + Math.floor(random() * 30)).padStart(2, '0')}`, time: random() < 0.8 ? `${String(Math.floor(random() * 24)).padStart(2, '0')}:${String(Math.floor(random() * 60)).padStart(2, '0')}` : null, payee: some[Math.floor(random() * some.length)] ?? 'Swiggy', amount: 100 * (20 + Math.floor(random() * 1500)), dir: 'out' }));
-    const r = await roast(rows, k % 2 ? 'tamil' : 'hinglish', { random, write: broken });
+    const r = await roast(rows, k % 2 ? 'tamil' : 'hinglish', { random, write: broken, onFault: loud });
     if (!r) continue;
     made++;
     assert.ok(!r.rows.some((x) => /Apollo|Hospital|Bajaj|Suresh/.test(x.payee)), 'an off-limits row was shown as proof');
   }
   assert.ok(made > 300, `${made} roasts`);
+});
+
+test('an idea that cannot be used is passed over, and its name is all that is logged', async () => {
+  const faults = [];
+  const rows = people.kabir.map((r) => (/Tea Stall/.test(r.payee) ? { ...r, payee: 'क्ष Tea Stall' } : r));
+  for (let k = 0; k < 30; k++) assert.ok(await roast(rows, 'tamil', { write: broken, onFault: (id) => faults.push(id) }));
+  assert.ok(faults.every((id) => /^[a-z]+-\d$/.test(id)));
 });

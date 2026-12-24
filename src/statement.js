@@ -58,7 +58,25 @@ function headerOf(lines, at) {
 
 const FOOTER = /statement summary|opening balance|closing balance|page (no|\d)|computer.generated|\*\*|generated (on|by)|registered office|this is a |please do not|legends|sincerely|brought forward|carried forward|contents of this statement/i;
 
-const OPENS = /^(upi|neft|imps|rtgs|mmt|ach|nach|pos|ecom|vps|vsi|vin|bil|inf|inft|cms|eba|atm|cash|chq|clg|int|to transfer|by transfer|\d{8,}-tpt)\b/i;
+const OPENS = /^(gib|sms|upi|neft|imps|rtgs|mmt|ach|nach|pos|ecom|vps|vsi|vin|bil|inf|inft|cms|eba|atm|cash|chq|clg|int|to transfer|by transfer|\d{8,}-tpt)\b/i;
+
+// Some banks print the narration from the dated line down, some start it above. Between two dated rows nothing says whose a
+// line is, so both readings are tried on the whole file. In the right one every row has its own payment and only one.
+function withNarration(rows, loose) {
+  const below = rows.map((r) => [...r.own, ...r.tail]);
+  const above = rows.map((r) => [...r.own]);
+  rows.forEach((r, i) => {
+    const next = rows[i + 1];
+    const from = next && !OPENS.test(next.own[0] ?? '') ? r.tail.findLastIndex((t) => OPENS.test(t)) : -1;
+    above[i].push(...(from < 0 ? r.tail : r.tail.slice(0, from)));
+    if (from >= 0) above[i + 1].unshift(...r.tail.slice(from));
+  });
+  if (rows.length && !OPENS.test(rows[0].own[0] ?? '')) above[0].unshift(...loose);
+  const fit = (way) => way.filter((parts) => parts.filter((p) => OPENS.test(p)).length === 1).length;
+  const [a, b] = [fit(above), fit(below)];
+  // No reading fits better: a row they agree on keeps its words, and one they do not is nobody's.
+  return rows.map((r, i) => ({ ...r, parts: a > b ? above[i] : b > a || above[i].join() === below[i].join() ? below[i] : [] }));
+}
 
 function bankRows(lines) {
   const at = lines.findIndex((_, i) => headerOf(lines, i));
@@ -93,14 +111,7 @@ function bankRows(lines) {
       const isOut = Math.abs(middle(amount) - cols.out.end) <= Math.abs(middle(amount) - cols.in.end);
       const b = MONEY.exec(balance.s);
       const parts = words(l).map((c) => c.s);
-      // Some banks start the narration on the lines above the amounts. A line that opens a narration ("UPI/", "NEFT")
-      // belongs to the row below it, with everything after it, unless that row opens one of its own.
-      const before = rows.at(-1);
-      if (before && !OPENS.test(parts[0] ?? '')) {
-        const from = before.tail.findLastIndex((t) => OPENS.test(t));
-        if (from >= 0) parts.unshift(...before.tail.splice(from));
-      } else if (!before && loose.length) parts.unshift(...loose);
-      rows.push({ date: d.date, time: null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), parts, tail: [], page: l.page });
+      rows.push({ date: d.date, time: null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), own: parts, tail: [], page: l.page });
       open = true;
     } else if (first && money.length) {
       unread++; // a dated row with an amount this code could not place
@@ -115,8 +126,7 @@ function bankRows(lines) {
       }
     }
   }
-  for (const r of rows) r.parts.push(...r.tail);
-  return { rows, opening, unread };
+  return { rows: withNarration(rows, loose), opening, unread };
 }
 
 // Which side of the ledger a number stands on is read from its column, then proved by the balance.
@@ -146,6 +156,7 @@ function prove(rows, opening) {
 // So a narration whose shape is not known here is nobody's shop: null, never a guess.
 const SHOP_FIELD = [
   /^upi-([^-]+)-/i, /upi\/(?:dr|cr)\/\d+\/([^/]+)/i, /^upi\/([a-z][^/]*)\//i,
+  /^upi\/\d+\/[^/]*\/([a-z][\w.-]*)@/i, // no name printed, but the UPI address often is one
   /^(?:pos|ecom pur|vsi|vps|vin)[ /-]+(?:[\dx*]{4,}[ /-]+)?([a-z][^/]*)/i, /^bil\/onl\/\d+\/([^/]+)/i, /^(?:ach|nach)[ /-]*[dc]?r?[ /-]+([^/-]+)/i,
 ];
 function payeeOf(text) {
@@ -183,6 +194,7 @@ function appStart(text) {
 
 const WHO = /(paid ?to|received ?from|payment ?to|transfer(?:red)? ?to|(?:money ?)?sent ?to|auto ?pay ?(?:to|for)|self ?transfer(?: ?to)?|mobile ?recharged?|bill ?paid(?: ?to)?|electricity bill|refund ?from|cashback ?from)\s*(.*)$/i;
 const RUPEES = /(?:₹|inr|rs\.?)\s*(\d[\d,]*)(?:\.(\d{1,2}))?/i;
+const DETAIL = /transaction ?id|utr|paid ?by|credited|debited|paid ?to|google|note|message|^\W*$|^\d/i;
 const PERIOD = /\d{4}\s*(-|to|–)\s*(\d{1,2} ?[a-z]{3}|[a-z]{3,9} ?\d{1,2})/i;
 const spaced = (s) => (s.includes(' ') ? s : s.replace(/([a-z])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (a ? `${a} ${b}` : `${c} `)));
 
@@ -215,7 +227,13 @@ function appRows(lines) {
     // The word in the Type column decides. "Paid by RuPay Credit Card" further down is only how it was paid.
     const type = cells.map((c) => /^(debit|credit)$/i.exec(c.s)?.[1].toLowerCase()).find(Boolean);
     const isIn = type ? type === 'credit' : /^(received|refund|cashback)/i.test(who[1]);
-    const name = spaced(who[2].replace(/\s*(debit|credit)\b.*$/i, '').replace(/\s*(₹|inr).*$/i, '').trim());
+    // A long name runs on to the line below, and its last word may be the one that says "Medicals".
+    const on = b.lines.findIndex((l) => l.cells.some((c) => WHO.test(c.s)));
+    const at = b.lines[on].cells.find((c) => WHO.test(c.s));
+    const after = b.lines[on + 1];
+    const near = after?.page === b.lines[on].page && b.lines[on].y - after.y < 20;
+    const more = near ? after.cells.find((c) => Math.abs(c.x - at.x) < 4 && !DETAIL.test(c.s))?.s ?? '' : '';
+    const name = spaced(who[2].replace(/\s*(debit|credit)\b.*$/i, '').replace(/\s*(₹|inr).*$/i, '').trim() + (more ? ` ${more}` : ''));
     const label = /self/i.test(who[1]) ? 'Self transfer' : /recharge|bill|refund|cashback/i.test(who[1]) ? `${who[1]} ${name}` : name;
     rows.push({ date: b.date, time: timeIn(text), payee: label, amount, dir: isIn ? 'in' : 'out' });
   }

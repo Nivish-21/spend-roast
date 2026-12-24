@@ -5,3 +5,5 @@
 - "DR" in "UPI/DR/" is a debit, not a doctor. Broken assumption: a short word means one thing. Guarded by the SBI test.
 - A list of banned words always misses some. Broken assumption: we can list what a model might invent. English words now have to come from the facts or a list of everyday words. Guarded by the attack tests in test/check.test.js.
 - Text we do not recognise is not a shop. Broken assumption: the leftover words in a bank narration name the payee. Guarded by the transfer test in test/statement.test.js.
+- A fix for one bank broke another. Broken assumption: a line that opens a payment belongs to the row below. Nothing on the page says whose it is, so both readings are now scored over the whole file. Guarded by the SBI and ICICI layout tests.
+- "Store" and "Mart" do not say what is sold. A drug store got in that way. Only names that say they sell a treat may be joked about. Guarded by the list in test/facts.test.js.
