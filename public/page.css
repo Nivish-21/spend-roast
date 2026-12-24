@@ -146,8 +146,10 @@ body:not([data-at='door']) .choose { display: none; }
 @media (min-width: 1000px) {
   body:not([data-at='door']) main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 48px; align-content: start; }
   body:not([data-at='door']) main:not(:has(.proof:not([hidden]))) { display: block; }
-  .proof { padding-top: 0; }
-  .share { grid-column: 1 / -1; padding-top: 48px; }
+  body:not([data-at='door']) main { grid-template-rows: auto 1fr; }
+  .stage { grid-column: 1; grid-row: 1; }
+  .share { grid-column: 1; grid-row: 2; padding-top: 32px; grid-template-columns: minmax(0, 1fr) 216px; align-content: start; }
+  .proof { grid-column: 2; grid-row: 1 / span 2; padding-top: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
