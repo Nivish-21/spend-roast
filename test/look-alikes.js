@@ -1,11 +1,35 @@
 // Statements that look the way the five layouts are described by open source parsers and published column lists.
 // They prove the reader's logic. They are not real bank files, and the README says so.
+import crypto from 'node:crypto';
+
 const A4 = [595, 842];
 const HELV = { ' ': 278, i: 222, l: 222, j: 222, t: 278, f: 278, r: 333, I: 278, '.': 278, ',': 278, ':': 278, '/': 278, '-': 333, m: 833, M: 833, W: 944, w: 722 };
 const width = (s, size) => [...s].reduce((t, c) => t + (HELV[c] ?? (/[A-Z]/.test(c) ? 690 : 556)), 0) * size / 1000;
 
+// The PDF format's oldest lock (40 bit RC4), enough to prove the password path. Written from the published format.
+const ID = '00112233445566778899aabbccddeeff';
+const PAD = Buffer.from('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a', 'hex');
+const md5 = (...b) => crypto.createHash('md5').update(Buffer.concat(b)).digest();
+function rc4(key, data) {
+  const s = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 0, j = 0; i < 256; i++) { j = (j + s[i] + key[i % key.length]) & 255; [s[i], s[j]] = [s[j], s[i]]; }
+  let i = 0; let j = 0;
+  return Buffer.from(data.map((b) => { i = (i + 1) & 255; j = (j + s[i]) & 255; [s[i], s[j]] = [s[j], s[i]]; return b ^ s[(s[i] + s[j]) & 255]; }));
+}
+function locker(password) {
+  const pad = Buffer.concat([Buffer.from(password, 'latin1'), PAD]).subarray(0, 32);
+  const O = rc4(md5(pad).subarray(0, 5), pad);
+  const P = Buffer.from('fcffffff', 'hex'); // -4: everything allowed
+  const key = md5(pad, O, P, Buffer.from(ID, 'hex')).subarray(0, 5);
+  return {
+    dictionary: `<< /Filter /Standard /V 1 /R 2 /Length 40 /P -4 /O <${O.toString('hex')}> /U <${rc4(key, PAD).toString('hex')}> >>`,
+    hide: (n, s) => rc4(md5(key, Buffer.from([n & 255, n >> 8, 0, 0, 0])).subarray(0, 10), Buffer.from(s, 'latin1')).toString('latin1'),
+  };
+}
+
 /** pages: [[x, y from the top, text, { right }]] to a PDF with a real text layer, ₹ included. */
-export function makePdf(pages, size = 8) {
+export function makePdf(pages, size = 8, password = null) {
+  const lock = password === null ? null : locker(password);
   const code = (s) => [...s].map((c) => (c === '₹' ? '80' : c.charCodeAt(0).toString(16).padStart(2, '0'))).join('');
   const objs = [];
   const put = (body) => objs.push(body);
@@ -19,10 +43,14 @@ export function makePdf(pages, size = 8) {
     const body = `BT /F ${size} Tf\n${words.map(([x, y, s, o]) => `1 0 0 1 ${(o?.right ? x - width(s, size) : x).toFixed(2)} ${(A4[1] - y).toFixed(2)} Tm <${code(s)}> Tj`).join('\n')}\nET`;
     put(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
   });
+  if (lock) {
+    objs.forEach((o, i) => { objs[i] = o.replace(/stream\n([\s\S]*)\nendstream/, (_, s) => `stream\n${lock.hide(i + 1, s)}\nendstream`); });
+    put(lock.dictionary);
+  }
   let out = '%PDF-1.4\n';
   const at = objs.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
   const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer << /Size ${objs.length + 1} /Root 1 0 R${lock ? ` /Encrypt ${objs.length} 0 R /ID [<${ID}> <${ID}>]` : ''} >>\nstartxref\n${xref}\n%%EOF`;
   return Buffer.from(out, 'latin1');
 }
 
@@ -46,7 +74,7 @@ function flow(blocks, { top, bottom = 780, step = 10, furniture = () => [] }) {
   return pages;
 }
 
-export function hdfc(rows) {
+export function hdfc(rows, password) {
   const blocks = rows.map((r, i) => {
     const { y, m, d } = parts(r);
     const day = `${d}/${m}/${y.slice(2)}`;
@@ -59,7 +87,7 @@ export function hdfc(rows) {
   const out = rows.filter((r) => r.dir === 'out');
   pages.push([[34, 60, 'STATEMENT SUMMARY :-'], [34, 76, 'Opening Balance'], [130, 76, 'Dr Count'], [200, 76, 'Cr Count'], [280, 76, 'Debits'], [360, 76, 'Credits'], [440, 76, 'Closing Bal'],
     [34, 90, '9,214.00'], [130, 90, String(out.length)], [200, 90, String(rows.length - out.length)], [280, 90, money(out.reduce((t, r) => t + r.amount, 0))], [440, 90, money(rows.at(-1).balance)], [34, 120, 'This is a computer generated statement and does not require signature.']]);
-  return makePdf(pages, 7);
+  return makePdf(pages, 7, password);
 }
 
 export function sbi(rows) {

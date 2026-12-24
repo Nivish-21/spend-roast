@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -31,7 +32,8 @@ const upload = (base, file, fields = {}, headers = {}) => {
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   return fetch(`${base}/api/statement`, { method: 'POST', body: form, headers });
 };
-const pdf = made.hdfc(readCsv(fs.readFileSync(new URL('../samples/kabir.csv', import.meta.url), 'utf8')));
+const csv = (p) => readCsv(fs.readFileSync(new URL(`../samples/${p}.csv`, import.meta.url), 'utf8'));
+const pdf = made.hdfc(csv('kabir'));
 const read = JSON.parse(fs.readFileSync(new URL('../samples/kabir.read.json', import.meta.url), 'utf8'));
 const PNG = Buffer.from('89504e470d0a1a0a0000', 'hex');
 const pictures = (base, list, agreed) => {
@@ -189,4 +191,54 @@ test('a visitor cannot pick their own address', () => {
   assert.equal(visitor(req('[2001:db8:1:2::1]:443'), true), visitor(req('[2001:db8:1:2::9]:80'), true));
   assert.equal(visitor(req(undefined, '::ffff:7.7.7.7'), true), '7.7.7.7');
   assert.equal(visitor(req('2001:db8:1:2:aaaa::1'), true), visitor(req('2001:db8:1:2:bbbb::2'), true));
+});
+
+test('a locked statement asks for its password, says when it is wrong, and opens with the right one', async (t) => {
+  const locked = made.hdfc(csv('kabir'), 'KABI0101');
+  const base = await open(t);
+  assert.equal((await (await upload(base, locked)).json()).code, 'needs-password');
+  assert.equal((await (await upload(base, locked, { password: 'kabi0101' })).json()).code, 'wrong-password');
+  const [r] = await lines(await upload(base, locked, { password: 'KABI0101' }));
+  assert.equal(r.payments, 106);
+});
+
+test('what goes to Sarvam is the few facts of one joke: no name, no salary, no balance, no list of payments', async (t) => {
+  const { say } = await import('../src/voice.js');
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  const sent = [];
+  globalThis.fetch = async (url, o) => {
+    if (!String(url).startsWith('https://api.sarvam.ai')) return real(url, o);
+    sent.push([String(url), JSON.parse(o.body)]);
+    return new Response(JSON.stringify(String(url).includes('chat') ? { choices: [{ message: { content: '{"plan":"x","lines":["x"]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } : { audios: ['bXAz'] }));
+  };
+  const base = await open(t, { write: roast, voice: say });
+  for (let i = 0; i < 6; i++) await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' }));
+  assert.equal(sent.length, 6 * 4); // three drafts and a voice, each time
+  for (const [url, body] of sent) {
+    const asked = url.includes('chat') ? body.messages.at(-1).content : body.text;
+    assert.doesNotMatch(asked, /invented|salary credit|68,?000|suresh|apollo|bajaj|temple|greenview|\d{2}[/-]\d{2}[/-]\d{2,4}|\d{7,}|@/i);
+    assert.ok(asked.length < 700, asked);
+    if (url.includes('chat')) assert.ok(asked.split('\n').filter((l) => l.startsWith('- ')).length <= 2);
+  }
+  fs.rmSync(path.join(process.env.DATA_DIR, 'spend.jsonl'));
+});
+
+test('an upload that stops half way does no harm', async (t) => {
+  const base = new URL(await open(t));
+  await new Promise((done) => {
+    const s = net.connect(base.port, base.hostname, () => {
+      s.write('POST /api/statement HTTP/1.1\r\nHost: x\r\nContent-Type: multipart/form-data; boundary=b\r\nContent-Length: 5000\r\n\r\n--b\r\n');
+      setTimeout(() => s.destroy(), 30);
+    });
+    s.on('close', done);
+  });
+  assert.equal((await fetch(new URL('/healthz', base))).status, 200);
+});
+
+test('the payment a joke is about is marked in its proof', () => {
+  const of = (id, language) => RECORDED.find((r) => r.person === 'kabir' && r.roast.id === id && r.language === language).roast.rows.filter((r) => r.main);
+  assert.deepEqual(of('late-0', 'hinglish').map((r) => [r.time, r.payee]), [['03:07', 'Swiggy']]);
+  assert.deepEqual(of('burst-1', 'hinglish').map((r) => r.amount), [3800]);
+  assert.deepEqual(of('food-2', 'tamil'), []);
 });
