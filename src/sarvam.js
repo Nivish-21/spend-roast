@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 const API = 'https://api.sarvam.ai';
 const DATA = process.env.DATA_DIR || '.data';
 const LIMIT_RS = Number(process.env.SPEND_LIMIT_RS || 60);
+if (!(LIMIT_RS > 0)) throw new Error('SPEND_LIMIT_RS has to be a number of rupees'); // NaN would switch the limit off
 const GST = 1.18; // in case tax comes out of the credits
 const PRICE = { ttsPerChar: 2 / 1000, inPerToken: 10 / 1e6, outPerToken: 25 / 1e6, parsePage: 0.5 };
 
@@ -75,18 +76,22 @@ export function askJson({ system, user, name, schema, temperature = 0.8, maxToke
   });
 }
 
-/** Speaks text with Bulbul v4 Flash and returns the path of an mp3. The same words in the same voice are paid for once. */
-export async function speak({ text, speaker, language, pace = 1, pitch = 0, loudness = 1, temperature = 0.6 }) {
+/** Speaks text with Bulbul v4 Flash and returns the mp3 bytes. keep: only for the invented people, whose clips are
+ *  saved and paid for once. A real person's roast is never written to disk. */
+export async function speak({ keep = false, text, speaker, language, pace = 1, pitch = 0, loudness = 1, temperature = 0.6 }) {
   const body = {
     text, speaker, language_code: language, model: 'bulbul:v4-flash', pace, pitch, loudness, temperature,
     speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
   };
   const file = path.join(DATA, 'clips', `${crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 20)}.mp3`);
-  if (fs.existsSync(file)) return file;
+  if (keep && fs.existsSync(file)) return fs.readFileSync(file);
   return paid(`voice ${speaker}`, text.length * PRICE.ttsPerChar, async () => {
     const r = await call('/text-to-speech', body, 60_000);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, Buffer.from(r.audios.join(''), 'base64'));
-    return { value: file, rs: text.length * PRICE.ttsPerChar };
+    const sound = Buffer.from(r.audios.join(''), 'base64');
+    if (keep) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, sound);
+    }
+    return { value: sound, rs: text.length * PRICE.ttsPerChar };
   });
 }

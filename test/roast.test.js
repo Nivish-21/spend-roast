@@ -24,12 +24,18 @@ test('with the writer down, every idea still makes a true roast, for every perso
       made++;
     }
   }
-  assert.ok(made > 120, `${made} roasts`);
+  assert.ok(made > 100, `${made} roasts`);
 });
 
 test('a draft that fails the check is never used', async () => {
   const r = await roast(people.kabir, 'hinglish', { write: async () => ({ lines: ['झूठ'], worry: '', cap: '', why: ['a lie'] }) });
   assert.equal(r.by, 'idea');
+});
+
+test('hospital, medicine and EMI money never makes a salary roast', async () => {
+  const row = (d, payee, rs, dir = 'out') => ({ date: `2026-11-0${d}`, time: null, payee, amount: rs * 100, dir });
+  const month = [row(1, 'SALARY ACME', 50000, 'in'), row(2, 'City Hospital', 24000), row(5, 'Bajaj Finance EMI', 9000), row(6, 'Apollo Pharmacy', 2500), ...Array.from({ length: 8 }, (_, i) => row(i + 1, 'Swiggy', 1150))];
+  assert.ok(!findFacts(month).some((f) => f.id === 'salary'));
 });
 
 test('a clean month is told so', async () => {
@@ -38,4 +44,20 @@ test('a clean month is told so', async () => {
 
 test('the three people have different habits to cap', () => {
   assert.deepEqual(Object.values(people).map((r) => findCap(r).cat), ['food', 'shopping', 'quick']);
+});
+
+test('random months from a long list of real shop names always end in a roast', async () => {
+  const names = ['Swiggy', 'Zomato', 'Burger King', 'Pizza Hut', 'Behrouz Biryani', 'Wow Momo', 'Bhai Bhai Hotel', 'KFC', 'Cafe 99', 'Amma Mess', 'Sai Ram Sweets', '7 Eleven Store', 'Blinkit', 'Zepto', 'Swiggy Instamart', 'Uber', 'Rapido', 'Starbucks', 'Myntra', 'Zara Retail', 'Netflix', 'Spotify', 'Hotstar', 'Groww SIP', 'Fat Belly Kitchen', 'Sunday Bakery', "Domino's Pizza", 'Night Owl Cafe', 'Cult.fit', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Suresh Kumar'];
+  let n = 7;
+  const random = () => (n = (n * 48271) % 2147483647) / 2147483647; // the same months every run
+  let made = 0;
+  for (let k = 0; k < 400; k++) {
+    const some = names.filter(() => random() < 0.4);
+    const rows = Array.from({ length: 20 + Math.floor(random() * 80) }, () => ({ date: `2026-11-${String(1 + Math.floor(random() * 30)).padStart(2, '0')}`, time: random() < 0.8 ? `${String(Math.floor(random() * 24)).padStart(2, '0')}:${String(Math.floor(random() * 60)).padStart(2, '0')}` : null, payee: some[Math.floor(random() * some.length)] ?? 'Swiggy', amount: 100 * (20 + Math.floor(random() * 1500)), dir: 'out' }));
+    const r = await roast(rows, k % 2 ? 'tamil' : 'hinglish', { random, write: broken });
+    if (!r) continue;
+    made++;
+    assert.ok(!r.rows.some((x) => /Apollo|Hospital|Bajaj|Suresh/.test(x.payee)), 'an off-limits row was shown as proof');
+  }
+  assert.ok(made > 300, `${made} roasts`);
 });

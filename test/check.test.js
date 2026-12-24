@@ -39,6 +39,13 @@ test('thrown away: off-limits subjects, in all three scripts', () => {
   for (const w of ['கடன்', 'அம்மா', 'தொப்பை', 'கடவுள்', 'டா', 'லூசு']) assert.ok(judge(t, [w, ...t.lines]).some((x) => /off limits/.test(x)), w);
 });
 
+test('thrown away: every invented hour, number, day and shop the independent checker got through', () => {
+  const r = get('hinglish', 'burst-3');
+  for (const w of ['दो बजे भी bell बजी', 'KFC से भी', 'एक बजे', 'सोलह बार', 'साठ दिन', 'चौदह orders', 'sixteen orders', 'noon', 'सवेरे', 'शनि', 'Sat', "McDonald's", 'Zara', 'Nykaa', 'EatClub', 'केएफसी', 'Haldirams']) assert.ok(judge(r, [w, ...r.lines]).some((x) => !/length/.test(x)), w);
+  const t = get('tamil', 'late-2');
+  for (const w of ['ஆறு மணிக்கும் bell', 'KFC-ல இருந்தும்', 'ஆறு orders', 'பதினாறு', 'அறுபது', 'எழுபது', 'ஒரு மணிக்கு']) assert.ok(judge(t, [w, ...t.lines]).some((x) => !/length/.test(x)), w);
+});
+
 test('not thrown away: ordinary words that look like an off-limits one', () => {
   const r = get('hinglish', 'late-2');
   assert.ok(!judge(r, ['तू सो नहीं जाता', ...r.lines]).some((x) => /faith or caste/.test(x)));
@@ -52,8 +59,10 @@ test('a cap line that says another figure is refused', () => {
 });
 
 test('both languages have the same ideas, and every slot can be filled', () => {
-  const divya = readCsv(fs.readFileSync(new URL('../samples/divya.csv', import.meta.url), 'utf8'));
-  const found = { ...Object.fromEntries(findFacts(divya).map((f) => [f.id, f])), ...facts };
+  const of = (p) => Object.fromEntries(findFacts(readCsv(fs.readFileSync(new URL(`../samples/${p}.csv`, import.meta.url), 'utf8'))).map((f) => [f.id, f]));
+  const found = { ...of('divya'), ...of('imran'), ...facts };
+  const early = [{ date: '2026-11-01', time: null, payee: 'SALARY ACME', amount: 1000000, dir: 'in' }, ...Array.from({ length: 6 }, (_, i) => ({ date: `2026-11-0${i + 2}`, time: null, payee: 'Swiggy', amount: 60000, dir: 'out' }))];
+  found.salary = findFacts(early).find((f) => f.id === 'salary');
   for (const [id, list] of Object.entries(IDEAS.hinglish)) {
     for (const language of ['hinglish', 'tamil']) {
       for (const idea of IDEAS[language][id]) {

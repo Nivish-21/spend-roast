@@ -10,13 +10,13 @@ process.env.SARVAM_API_KEY = 'not-a-key';
 const { speak, spent, SpendLimit } = await import('../src/sarvam.js');
 test.after(() => fs.rmSync(process.env.DATA_DIR, { recursive: true }));
 
-const say = (text) => speak({ text, speaker: 'x', language: 'hi-IN' });
+const say = (text, keep = true) => speak({ keep, text, speaker: 'x', language: 'hi-IN' });
 const answer = () => new Response(JSON.stringify({ audios: [Buffer.from('mp3').toString('base64')] }));
 
 test('the same words are paid for once', async () => {
   let calls = 0;
   globalThis.fetch = async () => (calls++, answer());
-  assert.equal(await say('a'.repeat(100)), await say('a'.repeat(100)));
+  assert.deepEqual(await say('a'.repeat(100)), await say('a'.repeat(100)));
   assert.equal(calls, 1);
   assert.ok(Math.abs(spent() - 0.236) < 1e-9); // 100 letters at Rs 2 a thousand, with 18% tax
 });
@@ -33,4 +33,12 @@ test('a call that never answered is counted as paid', async () => {
   globalThis.fetch = async () => { throw new TypeError('network'); };
   await assert.rejects(say('z'));
   assert.ok(spent() > before);
+});
+
+test('a real person\'s roast is never written to disk', async () => {
+  globalThis.fetch = async () => answer();
+  const files = () => fs.readdirSync(process.env.DATA_DIR, { recursive: true }).filter((f) => f.endsWith('.mp3')).length;
+  const before = files();
+  assert.equal(String(await say('q', false)), 'mp3');
+  assert.equal(files(), before);
 });

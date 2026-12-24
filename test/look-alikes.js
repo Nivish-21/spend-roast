@@ -93,25 +93,43 @@ export function icici(rows) {
   return makePdf(pages, 7);
 }
 
+/** The older ICICI shape: MODE and PARTICULARS, deposits before withdrawals, the narration starting above the amounts. */
+export function iciciOld(rows, { step = 10, gap = 3, above = 2 } = {}) {
+  const pages = [];
+  let y = Infinity;
+  for (const [i, r] of rows.entries()) {
+    const { y: yr, m, d } = parts(r);
+    const lines = chunk(/salary/i.test(r.payee) ? `NEFT-ICICN${ref(i)}-${r.payee}` : r.note ?? `UPI/${r.payee}/pay.${i}@ybl/Payment/YES BANK/${ref(i)}/IBL${ref(i)}`, 30);
+    if (y + lines.length * step > 770) { pages.push([[30, 90, 'DATE'], [90, 90, 'MODE**'], [160, 90, 'PARTICULARS'], [420, 90, 'DEPOSITS', R], [500, 90, 'WITHDRAWALS', R], [582, 90, 'BALANCE', R]]); y = 110; }
+    const on = Math.min(above, lines.length - 1);
+    lines.forEach((s, k) => pages.at(-1).push([160, y + k * step, s]));
+    pages.at(-1).push([30, y + on * step, `${d}-${m}-${yr}`], [r.dir === 'in' ? 420 : 500, y + on * step, money(r.amount), R], [582, y + on * step, money(r.balance), R]);
+    y += lines.length * step + gap;
+  }
+  return makePdf(pages, 7);
+}
+
 const rupee = (paise) => `₹${(paise / 100).toLocaleString('en-IN', paise % 100 ? { minimumFractionDigits: 2 } : {})}`;
 
 export function phonepe(rows) {
   const blocks = rows.toReversed().map((r, i) => {
     const { y, d, mon } = parts(r);
-    return [[[40, `${mon} ${d}, ${y}`], [140, `${r.dir === 'out' ? 'Paid to' : 'Received from'} ${r.payee}`], [420, r.dir === 'out' ? 'DEBIT' : 'CREDIT'], [500, rupee(r.amount)]],
-      [[40, clock(r.time)], [140, `Transaction ID T26${ref(i)}`]], [[140, `UTR No. ${ref(i)}`]], [[140, `${r.dir === 'out' ? 'Paid by' : 'Credited to'} XXXXXX1234`]]];
+    return [[[40, `${mon} ${d}, ${y}`], [140, r.says ?? `${r.dir === 'out' ? 'Paid to' : 'Received from'} ${r.payee}`], [420, r.dir === 'out' ? 'DEBIT' : 'CREDIT'], [500, rupee(r.amount)]],
+      [[40, clock(r.time)], [140, `Transaction ID T26${ref(i)}`]], [[140, `UTR No. ${ref(i)}`]], [[140, r.via ?? `${r.dir === 'out' ? 'Paid by' : 'Credited to'} XXXXXX1234`]]];
   });
   return makePdf(flow(blocks, { top: () => 110, furniture: (p) => [[40, 50, 'Transaction Statement for +91XXXXXXXXXX'], [40, 64, 'Nov 01, 2026 - Nov 30, 2026'], [40, 90, 'Date'], [140, 90, 'Transaction Details'], [420, 90, 'Type'], [500, 90, 'Amount'], [40, 815, `Page ${p}`], [140, 815, 'This is a system generated statement.']] }));
 }
 
-export function gpay(rows, squashed = false) {
+export function gpay(rows, squashed = false, total = null) {
+  const add = (dir) => rows.filter((r) => r.dir === dir).reduce((t, r) => t + r.amount, 0);
+  const [sent, got] = total ?? [add('out'), add('in')];
   const sq = (s) => (squashed ? s.replace(/ /g, '') : s);
   const blocks = rows.map((r, i) => {
     const { y, d, mon } = parts(r);
     const paise = String(r.amount % 100).padStart(2, '0');
     const who = /self transfer/i.test(r.payee) ? 'Self transfer to HDFC Bank 1234' : `${r.dir === 'out' ? 'Paid to' : 'Received from'} ${r.payee}`;
     return [[[40, sq(`${d} ${mon},`)], [140, sq(who)], [500, `₹${Math.floor(r.amount / 100).toLocaleString('en-IN')}`]],
-      [[40, y], [140, sq(`UPI Transaction ID: ${ref(i)}`)], ...(r.amount % 100 ? [[506, `.${paise}`]] : [])], [[40, sq(clock(r.time))], [140, sq(`Paid ${r.dir === 'out' ? 'by' : 'to'} HDFC Bank 1234`)]]];
+      [[40, y], [140, sq(`UPI Transaction ID: ${ref(i)}`)], ...(r.amount % 100 ? [[506, `.${paise}`]] : [])], [[40, sq(clock(r.time))], [140, sq(r.via ?? `Paid ${r.dir === 'out' ? 'by' : 'to'} HDFC Bank 1234`)]]];
   });
-  return makePdf(flow(blocks, { top: () => 150, furniture: (p) => [[40, 40, 'Transaction statement'], [40, 54, '+91 XXXXX XXXXX, invented@example.com'], [40, 80, 'Transaction statement period'], [240, 80, 'Sent'], [400, 80, 'Received'], [40, 92, '01 Nov, 2026 - 30 Nov, 2026'], [240, 92, '₹62,000'], [400, 92, '₹68,011'], [40, 125, 'Date & time'], [140, 125, 'Transaction details'], [500, 125, 'Amount'], [40, 815, `Page ${p} of 9`]] }));
+  return makePdf(flow(blocks, { top: () => 150, furniture: (p) => [[40, 40, 'Transaction statement'], [40, 54, '+91 XXXXX XXXXX, invented@example.com'], [40, 80, 'Transaction statement period'], [240, 80, 'Sent'], [400, 80, 'Received'], [40, 92, '01 Nov, 2026 - 30 Nov, 2026'], [240, 92, rupee(sent)], [400, 92, rupee(got)], [40, 125, 'Date & time'], [140, 125, 'Transaction details'], [500, 125, 'Amount'], [40, 815, `Page ${p} of 9`]] }));
 }

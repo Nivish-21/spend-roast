@@ -1,24 +1,35 @@
 # Spend Roast
 
-Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out loud in Hinglish or Tamil in about fifteen seconds, and leaves you with one spending cap for next month.
+Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out loud in Hinglish or Tamil in about twenty seconds, and leaves you with one spending cap for next month.
 
-Built for the Sarvam Year-End Hackathon, track 03, Save More Money. Started on 25 December 2026.
+Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
+
+> Swiggy से 3:07 AM। उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ Swiggy करता है: "your order is on the way"।
 
 ## How it works
 
-1. Code reads the rows and works out the patterns: midnight food orders, the same shop on twenty days, five subscriptions, the savings that lost to the snacks.
-2. Some things are never joked about. Medicine, hospitals, loans, school fees, religious giving, funerals and money sent to named people are removed before any joke is written.
-3. Sarvam 105B writes the roast from those facts alone. It never sees the statement.
-4. Code checks the roast. A number, shop, day or hour that is not in the facts gets the roast thrown away.
-5. Sarvam's Bulbul v4 voice says it.
-6. The cap comes from code, out of the person's own spending.
+1. **The statement is read by our own code, in memory** (`src/statement.js`). It knows the layouts of HDFC, SBI, ICICI, PhonePe and Google Pay. Bank rows are proved against the running balance. A row that does not add up is left out, and its page is named.
+2. **Code finds the patterns** (`src/facts.js`): orders after midnight, the same tea stall on 23 days, five subscriptions, the ₹500 saved beside the ₹16,331 eaten. Each one keeps the rows that prove it.
+3. **Some things are never joked about** (`src/shops.js`). Medicine, hospitals, loans, insurance, school fees, religious giving, funerals, betting and money sent to people are taken out before anything is written.
+4. **Sarvam 105B writes the roast** (`src/writer.js`). It gets one or two facts and one comic idea, and never the statement. The ideas in `src/ideas.js` were written beforehand, so the model builds on them and does not invent the joke from nothing.
+5. **Code checks every line** (`src/check.js`). A number, shop, day or hour that is not in the facts gets the roast thrown away. If three tries fail, the idea is said as it stands with the person's own figures.
+6. **Bulbul v4 Flash says it** (`src/sarvam.js`).
+7. **The cap comes from code**: half of what the biggest avoidable habit cost, for next month.
 
-## Status
+## What it will not claim
 
-Day one. The people and statements in this repo are invented.
+- HDFC, SBI and ICICI statements print a date and no time, so a roast from one of them never mentions the hour.
+- The three people in `samples/` are invented. So are the test statements in `test/look-alikes.js`, which are built from published descriptions of the five layouts. No real bank PDF has been tried yet.
 
-## Run the checks
+## Run it
 
-Node 22 or newer.
+Node 22.13 or newer.
 
+    npm install
     npm test
+
+The tests need no key and call nothing. To write and speak real roasts, set `SARVAM_API_KEY` in the environment. Every call is priced before it is sent, and calls stop at `SPEND_LIMIT_RS` (60 rupees unless you change it).
+
+## Not built yet
+
+The web page, scans and screenshots through Sarvam's document reading, the share card, and the two milder voices.

@@ -2,7 +2,7 @@
 // Order matters: protected things are caught first, so nothing below can ever make a joke of them.
 
 const PROTECTED = [
-  ['health', /\b(hospitals?|clinics?|pharm\w*|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
+  ['health', /\b(hospitals?|clinics?|pharm\w*|aushadh\w*|ayurved\w*|homeo\w*|dispensary|surgical\w*|optic\w*|eye ?care|lens\w*|hearing|maternity|fertility|scans?|x-?ray|blood|health\w*|wellness|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
   ['debt', /\b(loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
   ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
   ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
@@ -72,6 +72,7 @@ export function shopOf(payee, dir = 'out') {
   }
   if (/\bself\b/i.test(text)) return { shop: null, cat: 'self' };
   for (const [shop, cat, re] of SHOPS) if (re.test(text)) return { shop: shop || null, cat };
+  if (/\d{5,}/.test(text)) return { shop: null, cat: 'person' }; // an account or a reference number is not a shop's name
   for (const [cat, re] of BUSINESS) if (re.test(text)) return { shop: titleCase(text), cat };
   return { shop: null, cat: 'person' };
 }
@@ -82,6 +83,17 @@ export const BRANDS = {
   Zomato: /zomato|ज़ोमैटो|जोमैटो|ஜொமாட்டோ|ஸொமேட்டோ|ஜொமேட்டோ/i,
   Blinkit: /blinkit|ब्लिंकिट|பிளிங்கிட்/i,
   Zepto: /zepto|ज़ेप्टो|जेप्टो|ஜெப்டோ/i,
+  KFC: /\bkfc\b|केएफसी|கேஎஃப்சி/i,
+  "McDonald's": /mcdonald|मैकडॉ|मैकडो|மெக்டொ/i,
+  'Burger King': /burger king|बर्गर किंग|பர்கர் கிங்/i,
+  'Pizza Hut': /pizza hut|पिज़्?ज़?ा हट|பீட்சா ஹட்/i,
+  EatClub: /eat ?club|ईटक्लब/i,
+  Nykaa: /nykaa|नायका|நைக்கா/i,
+  Ajio: /\bajio\b|अजियो|அஜியோ/i,
+  Meesho: /meesho|मीशो|மீஷோ/i,
+  Zara: /\bzara\b|ज़ारा|ஜாரா/i,
+  PVR: /\bpvr\b|पीवीआर|பிவிஆர்/i,
+  BookMyShow: /book ?my ?show|बुकमायशो/i,
   'Swiggy Instamart': /instamart|इंस्टामार्ट|இன்ஸ்டாமார்ட்/i,
   BigBasket: /big ?basket/i,
   Uber: /\buber\b|उबर|ऊबर|ஊபர்|உபர்/i,

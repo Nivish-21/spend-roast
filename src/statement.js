@@ -7,7 +7,7 @@ import { shopOf } from './shops.js';
 export { StatementError };
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONEY = /^(?:₹|rs\.?|inr)?\s*(\d[\d,]*\.\d{2})\s*(cr|dr)?\.?$/i;
+const MONEY = /^(?:₹|rs\.?|inr)?\s*(-?\d[\d,]*\.\d{2})\s*(cr|dr)?\.?$/i;
 const toPaise = (s) => Math.round(Number(s.replace(/,/g, '')) * 100);
 const iso = (y, m, d) => {
   const year = y < 100 ? 2000 + y : y;
@@ -58,18 +58,21 @@ function headerOf(lines, at) {
 
 const FOOTER = /statement summary|opening balance|closing balance|page (no|\d)|computer.generated|\*\*|generated (on|by)|registered office|this is a |please do not|legends|sincerely|brought forward|carried forward|contents of this statement/i;
 
+const OPENS = /^(upi|neft|imps|rtgs|mmt|ach|nach|pos|ecom|vps|vsi|vin|bil|inf|inft|cms|eba|atm|cash|chq|clg|int|to transfer|by transfer|\d{8,}-tpt)\b/i;
+
 function bankRows(lines) {
   const at = lines.findIndex((_, i) => headerOf(lines, i));
   if (at < 0) return null;
   const cols = headerOf(lines, at);
   const heads = new Set();
   lines.forEach((l, i) => { if (headerOf(lines, i) && l.cells.some((c) => HEADS.some(([, re]) => re.test(c.s)))) heads.add(i); });
-  const above = /remarks/i.test(lines.slice(at, at + 3).map((l) => l.text).join(' ')); // ICICI prints the payee over the row
   const moneyFrom = Math.min(cols.out.x, cols.in.x) - 25;
   const words = (l) => l.cells.filter((c) => c.x >= cols.desc.x - 12 && c.x < moneyFrom && !MONEY.test(c.s) && !(cols.value && Math.abs(c.x - cols.value.x) < 25 && dateAt(c.s)) && !(cols.ref && cols.ref.x > cols.desc.x && c.x >= cols.ref.x - 12));
   const rows = [];
   let opening = null;
   let open = true;
+  let unread = 0;
+  const loose = []; // narration seen before the first dated row
   for (let i = at + 1; i < lines.length; i++) {
     const l = lines[i];
     const o = /opening balance\D*([\d,]+\.\d{2})/i.exec(l.text);
@@ -83,30 +86,37 @@ function bankRows(lines) {
         const y = lines.slice(i + 1, i + 3).flatMap((n) => n.cells).find((c) => Math.abs(c.x - first.x) < 30 && /^\d{4}$/.test(c.s));
         d.date = y ? iso(+y.s, ...d.half) : null;
       }
-      if (!d.date) continue;
+      if (!d.date) { unread++; continue; }
       const balance = money.at(-1);
       const amount = money.at(-2);
       const middle = (c) => c.x + c.w;
       const isOut = Math.abs(middle(amount) - cols.out.end) <= Math.abs(middle(amount) - cols.in.end);
       const b = MONEY.exec(balance.s);
       const parts = words(l).map((c) => c.s);
-      if (above && i > 0 && !heads.has(i - 1) && lines[i - 1].page === l.page) {
-        const up = lines[i - 1];
-        if (!up.cells.some((c) => MONEY.test(c.s)) && !FOOTER.test(up.text) && words(up).length) {
-          parts.unshift(...words(up).map((c) => c.s));
-          if (rows.length && up.owner === rows.at(-1)) rows.at(-1).parts.pop(); // it was taken as the tail of the row before
-        }
-      }
-      rows.push({ date: d.date, time: null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), parts, page: l.page });
+      // Some banks start the narration on the lines above the amounts. A line that opens a narration ("UPI/", "NEFT")
+      // belongs to the row below it, with everything after it, unless that row opens one of its own.
+      const before = rows.at(-1);
+      if (before && !OPENS.test(parts[0] ?? '')) {
+        const from = before.tail.findLastIndex((t) => OPENS.test(t));
+        if (from >= 0) parts.unshift(...before.tail.splice(from));
+      } else if (!before && loose.length) parts.unshift(...loose);
+      rows.push({ date: d.date, time: null, amount: toPaise(MONEY.exec(amount.s)[1]), dir: isOut ? 'out' : 'in', balance: toPaise(b[1]) * (/dr/i.test(b[2] ?? '') ? -1 : 1), parts, tail: [], page: l.page });
       open = true;
+    } else if (first && money.length) {
+      unread++; // a dated row with an amount this code could not place
     } else if (FOOTER.test(l.text) || heads.has(i)) {
       open = false; // what follows is a page's furniture until the next dated row
-    } else if (open && rows.length && !money.length && words(l).length) {
-      rows.at(-1).parts.push(words(l).map((c) => c.s).join(' '));
-      l.owner = rows.at(-1);
+    } else if (!money.length && words(l).length) {
+      const line = words(l).map((c) => c.s).join(' ');
+      if (!rows.length) loose.push(line);
+      else if (open || OPENS.test(line)) {
+        rows.at(-1).tail.push(line);
+        open = true;
+      }
     }
   }
-  return { rows, opening };
+  for (const r of rows) r.parts.push(...r.tail);
+  return { rows, opening, unread };
 }
 
 // Which side of the ledger a number stands on is read from its column, then proved by the balance.
@@ -131,22 +141,31 @@ function prove(rows, opening) {
   return { rows: good, badPages: [...badPages], checked: true };
 }
 
-// "UPI-SWIGGY-SWIGGY8@YBL-YESB0..", "UPI/DR/4312../SWIGGY/YESB/..", "UPI/SWIGGY/swiggy@ybl/.." : keep the name only.
+// "UPI-SWIGGY-SWIGGY8@YBL-..", "UPI/DR/4312../SWIGGY/YESB/..", "UPI/SWIGGY/swiggy@ybl/..": the shop is a field of its own.
+// In a bank transfer the only words are the ones the sender typed ("food", "pizza money"), and the payee is a person.
+// So a narration whose shape is not known here is nobody's shop: null, never a guess.
+const SHOP_FIELD = [
+  /^upi-([^-]+)-/i, /upi\/(?:dr|cr)\/\d+\/([^/]+)/i, /^upi\/([a-z][^/]*)\//i,
+  /^(?:pos|ecom pur|vsi|vps|vin)[ /-]+(?:[\dx*]{4,}[ /-]+)?([a-z][^/]*)/i, /^bil\/onl\/\d+\/([^/]+)/i, /^(?:ach|nach)[ /-]*[dc]?r?[ /-]+([^/-]+)/i,
+];
 function payeeOf(text) {
   const t = text.replace(/^(to|by) transfer[- ]*/i, '').trim();
-  const m = /^upi-([^-]+)-/i.exec(t) || /upi\/(?:dr|cr)\/\d+\/([^/]+)/i.exec(t) || /^upi\/([^/]+)\//i.exec(t)
-    || /^(?:pos|ecom pur|vsi|vps)[ /-]+(?:[\dx*]+[ /-]+)?([^/]+)/i.exec(t) || /^(?:ach|nach)[ /-]*[dc]?r?[ /-]+([^/-]+)/i.exec(t)
-    || /^(?:neft|imps|rtgs)[^a-z]*(?:cr|dr)?[ /-]+(?:[a-z]{4}0\w{6}[ /-]+|\w*\d\w*[ /-]+)*([^/-]+)/i.exec(t);
-  return (m?.[1] ?? t).trim();
+  for (const re of SHOP_FIELD) { const m = re.exec(t); if (m) return m[1].trim(); }
+  return null;
 }
+
+const UNKNOWN = 'Bank transfer';
 
 function named(r) {
   // A wrapped line may break a word or a space. Read it both ways and keep the one that is a known thing.
   const ways = [r.parts.join(''), r.parts.join(' ')];
   const reads = ways.map((note) => ({ note, payee: payeeOf(note) }));
-  const guard = ways.map((w) => shopOf(w, r.dir)).find((s) => s.cat === 'protected');
-  const best = reads.find((x) => shopOf(x.payee, r.dir).cat !== 'person') ?? reads[1];
-  return { payee: guard ? best.note : best.payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
+  const all = ways.map((w) => shopOf(w, r.dir));
+  // Medicine, loans and the rest are looked for in the whole narration, and so is a salary coming in.
+  const whole = all.find((x) => x.cat === 'protected') ?? (r.dir === 'in' ? all.find((x) => x.cat === 'salary') : null);
+  const best = reads.find((x) => x.payee && shopOf(x.payee, r.dir).cat !== 'person') ?? reads[1];
+  const payee = whole ? ways[all.indexOf(whole)] : best.payee ?? UNKNOWN;
+  return { payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
 }
 
 // ---- payment apps ------------------------------------------------------------------------------------------------
@@ -162,18 +181,22 @@ function appStart(text) {
   return null;
 }
 
-const WHO = /(paid ?to|received ?from|payment ?to|transfer(?:red)? ?to|money sent to|self ?transfer(?: ?to)?|mobile ?recharged?|bill ?paid(?: ?to)?|electricity bill|refund ?from|cashback ?from)\s*(.*)$/i;
+const WHO = /(paid ?to|received ?from|payment ?to|transfer(?:red)? ?to|(?:money ?)?sent ?to|auto ?pay ?(?:to|for)|self ?transfer(?: ?to)?|mobile ?recharged?|bill ?paid(?: ?to)?|electricity bill|refund ?from|cashback ?from)\s*(.*)$/i;
+const RUPEES = /(?:₹|inr|rs\.?)\s*(\d[\d,]*)(?:\.(\d{1,2}))?/i;
+const PERIOD = /\d{4}\s*(-|to|–)\s*(\d{1,2} ?[a-z]{3}|[a-z]{3,9} ?\d{1,2})/i;
 const spaced = (s) => (s.includes(' ') ? s : s.replace(/([a-z])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (a ? `${a} ${b}` : `${c} `)));
 
 function appRows(lines) {
   const blocks = [];
   for (const l of lines) {
     const start = appStart(l.text);
-    // A block opens with a date beside who was paid. "01 Nov, 2026 - 30 Nov, 2026" in the header is a period, not a payment.
-    if (start && l.cells.length > 1 && WHO.test(l.cells.slice(1).map((c) => c.s).join(' '))) blocks.push({ ...start, lines: [l] });
+    // A block opens with a date beside an amount or beside who was paid, whatever kind of payment it is: one this code
+    // does not know must still end the one before it. "01 Nov, 2026 - 30 Nov, 2026" is a period, not a payment.
+    if (start && !PERIOD.test(l.text) && l.cells.slice(1).some((c) => WHO.test(c.s) || RUPEES.test(c.s))) blocks.push({ ...start, lines: [l] });
     else if (blocks.length && blocks.at(-1).lines.length < 8) blocks.at(-1).lines.push(l);
   }
   const rows = [];
+  let unread = 0;
   for (const b of blocks) {
     const cells = b.lines.flatMap((l) => l.cells);
     const text = b.lines.map((l) => l.text).join('\n');
@@ -182,39 +205,48 @@ function appRows(lines) {
       b.date = y ? iso(+y.s.slice(0, 4), ...b.half) : null;
     }
     const who = cells.map((c) => WHO.exec(c.s)).find(Boolean);
-    const money = cells.find((c) => /(?:₹|inr|rs\.?)\s*\d/i.test(c.s) && !WHO.test(c.s)) ?? cells.find((c) => /(?:₹|inr|rs\.?)\s*\d/i.test(c.s));
-    if (!b.date || !who || !money || /\bfailed\b/i.test(text)) continue;
-    const m = /(?:₹|inr|rs\.?)\s*(\d[\d,]*)(?:\.(\d{1,2}))?/i.exec(money.s);
+    const money = cells.find((c) => RUPEES.test(c.s) && !WHO.test(c.s)) ?? cells.find((c) => RUPEES.test(c.s));
+    if (/\bfailed\b/i.test(text)) continue;
+    if (!b.date || !who || !money) { unread++; continue; }
+    const m = RUPEES.exec(money.s);
     // Google Pay drops the paise to the line below, under the rupees.
     const under = m[2] ? null : cells.find((c) => c !== money && c.x >= money.x - 5 && /^\.\d{2}$/.test(c.s));
     const amount = toPaise(`${m[1]}.${m[2] ?? under?.s.slice(1) ?? '00'}`);
-    const isIn = /\bcredit\b/i.test(text) || /^(received|refund|cashback)/i.test(who[1]);
+    // The word in the Type column decides. "Paid by RuPay Credit Card" further down is only how it was paid.
+    const type = cells.map((c) => /^(debit|credit)$/i.exec(c.s)?.[1].toLowerCase()).find(Boolean);
+    const isIn = type ? type === 'credit' : /^(received|refund|cashback)/i.test(who[1]);
     const name = spaced(who[2].replace(/\s*(debit|credit)\b.*$/i, '').replace(/\s*(₹|inr).*$/i, '').trim());
     const label = /self/i.test(who[1]) ? 'Self transfer' : /recharge|bill|refund|cashback/i.test(who[1]) ? `${who[1]} ${name}` : name;
     rows.push({ date: b.date, time: timeIn(text), payee: label, amount, dir: isIn ? 'in' : 'out' });
   }
-  return rows;
+  return { rows, unread: unread + shortOf(lines, rows) };
+}
+
+// Google Pay prints what was sent and received at the top. If the rows do not reach it, some were missed.
+function shortOf(lines, rows) {
+  const at = lines.findIndex((l) => l.cells.some((c) => /^sent$/i.test(c.s)) && l.cells.some((c) => /^received$/i.test(c.s)));
+  if (at < 0) return 0;
+  const under = lines[at + 1]?.cells.filter((c) => RUPEES.test(c.s)) ?? [];
+  if (under.length !== 2) return 0;
+  const [sent, got] = under.map((c) => { const m = RUPEES.exec(c.s); return toPaise(`${m[1]}.${m[2] ?? '00'}`); });
+  const total = (dir, self) => rows.filter((r) => r.dir === dir && (self || r.payee !== 'Self transfer')).reduce((t, r) => t + r.amount, 0);
+  const near = (dir, want) => [true, false].some((self) => Math.abs(total(dir, self) - want) < 100);
+  return near('out', sent) && near('in', got) ? 0 : 1;
 }
 
 // ---- the whole thing ---------------------------------------------------------------------------------------------
 
-/** { rows, kind: 'bank' | 'app', badPages }. Throws StatementError with a code a screen can explain. */
+/** { rows, kind: 'bank' | 'app', badPages, unread }. badPages: where the balance does not add up. unread: payments seen and
+ *  not understood, so the screen can say the month is not complete. Throws StatementError with a code a screen can explain. */
 export async function readStatement(bytes, password) {
   const lines = await pdfLines(bytes, password);
   const bank = bankRows(lines);
   if (bank?.rows.length) {
     const { rows, badPages } = prove(bank.rows, bank.opening);
-    if (rows.length) return { kind: 'bank', rows: rows.map(named), badPages };
+    if (rows.length) return { kind: 'bank', rows: rows.map(named), badPages, unread: bank.unread };
     throw new StatementError('does-not-add-up');
   }
-  const rows = appRows(lines);
+  const { rows, unread } = appRows(lines);
   if (!rows.length) throw new StatementError('not-a-statement');
-  return { kind: 'app', rows, badPages: [] };
-}
-
-/** The latest month with a real month's worth in it: a statement cut on the 3rd must not roast three days. */
-export function lastFullMonth(rows) {
-  const months = [...Map.groupBy(rows, (r) => r.date.slice(0, 7))].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  const most = Math.max(0, ...months.map(([, r]) => r.length));
-  return months.find(([, r]) => r.length >= most / 2)?.[1] ?? [];
+  return { kind: 'app', rows, badPages: [], unread };
 }

@@ -23,8 +23,19 @@ export function tag(rows) {
   return rows.map((r, i) => ({ ...r, i, ...shopOf(r.payee, r.dir) }));
 }
 
+// Something sent back and refunded in full was not spent.
+function withoutReturns(rows) {
+  const gone = new Set();
+  for (const r of rows.filter((x) => x.cat === 'refund')) {
+    const { shop } = shopOf(r.payee.replace(/refund|reversal|from/gi, ' '));
+    const bought = rows.findLast((x) => x.dir === 'out' && x.shop && x.shop === shop && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
+    if (bought) gone.add(bought.i);
+  }
+  return rows.filter((r) => !gone.has(r.i));
+}
+
 export function findFacts(rawRows) {
-  const rows = tag(rawRows);
+  const rows = withoutReturns(tag(rawRows));
   const out = rows.filter((r) => r.dir === 'out');
   const fun = out.filter((r) => FUN.has(r.cat));
   const of = (...cats) => fun.filter((r) => cats.includes(r.cat));
@@ -89,11 +100,10 @@ export function findFacts(rawRows) {
 
   const salary = rows.find((r) => r.cat === 'salary');
   if (salary && Number(salary.date.slice(8)) <= 7) {
-    const early = out.filter((r) => r.date >= salary.date && r.date.slice(0, 7) === salary.date.slice(0, 7) && Number(r.date.slice(8)) <= 10 && r.cat !== 'self');
+    // Only their own fun spending counts. Rent, medicine, loans and family are nobody's joke, not even inside a total.
+    const early = fun.filter((r) => r.date >= salary.date && r.date.slice(0, 7) === salary.date.slice(0, 7) && Number(r.date.slice(8)) <= 10);
     const share = Math.floor((sum(early) * 100) / salary.amount);
-    // Rent, medicine, loans and family are nobody's joke, so their own fun spending has to be a real part of it.
-    const own = early.filter((r) => FUN.has(r.cat));
-    if (share >= 50 && share <= 100 && sum(own) * 5 >= sum(early)) add('salary', 8, [`By the 10th, ${share}% of the salary was gone.`], [n(share, 'percent'), n(10, 'date')], [salary, ...early], { shops: [], salary: true, slots: { share: `${share}%` } });
+    if (share >= 25 && share <= 100) add('salary', 8, [`By the 10th, ${share}% of the salary had gone on things they did not need.`], [n(share, 'percent'), n(10, 'date')], early, { shops: [], salary: true, slots: { share: `${share}%` } });
   }
 
   const dates = uniq(rows.map((r) => r.date)).sort();
@@ -154,7 +164,7 @@ const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs',
 
 // One cap for next month, from their own biggest avoidable habit: half of what it cost, to the nearest ₹100 below.
 export function findCap(rawRows) {
-  const fun = tag(rawRows).filter((r) => r.dir === 'out' && CAP_NAMES[r.cat]);
+  const fun = withoutReturns(tag(rawRows)).filter((r) => r.dir === 'out' && CAP_NAMES[r.cat]);
   const biggest = top(by(fun, (r) => r.cat), sum);
   if (!biggest || sum(biggest[1]) < 1000_00) return null;
   const [cat, rows] = biggest;

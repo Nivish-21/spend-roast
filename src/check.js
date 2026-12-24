@@ -46,18 +46,17 @@ function numberAllowed(x, allowed) {
 
 // Numbers written as words slip past a digit check, so they are not allowed at all. "One" is free: it is also "a".
 const NUMBER_WORDS = [
-  word('two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|lakhs?|crores?|million|half|double|triple|twice|thrice|dozen'),
-  word('तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|पंद्रह|पन्द्रह|बीस|पच्चीस|तीस|चालीस|पचास|सौ|हज़ार|हजार|हज़ारों|हजारों|लाख|लाखों|करोड़|करोड़ों|आधा|आधी|आधे|दुगन[ाीे]|दोगुन[ाीे]|डबल|डेढ़|ढाई'),
-  // "दो" is also "give" (बता दो), so only "दो" before a thing being counted is a number.
-  word('दो', '(?=\\s+(?:बार|दिन|ऑर्डर|orders?|महीने|साल|घंटे|रुपये|लोग))'),
-  stem('ரெண்ட|இரண்ட|மூண[ுா]|மூன்ற|நால[ுா]|நான்க|அஞ்ச[ுா]|ஐந்த|ஏழு|எட்டு|ஒன்பது|ஒம்பது|பத்து|பதினஞ்சு|இருபது|முப்பது|நாப்பது|அம்பது|ஐம்பது|நூறு|ஆயிர|லட்ச|கோடி|பாதி(?![\\p{L}\\p{M}])'),
+  word('two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|lakhs?|crores?|millions?|half|double|triple|twice|thrice|dozens?'),
+  // All of one to a hundred. "दो" is also "give", but these roasts say "तू", and "तू" gives with "दे".
+  word('दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|पन्द्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस|इक्कीस|बाईस|तेईस|चौबीस|पच्चीस|छब्बीस|सत्ताईस|अट्ठाईस|उनतीस|तीस|इकतीस|बत्तीस|तैंतीस|चौंतीस|पैंतीस|छत्तीस|सैंतीस|अड़तीस|उनतालीस|चालीस|इकतालीस|बयालीस|तैंतालीस|चौवालीस|पैंतालीस|छियालीस|सैंतालीस|अड़तालीस|उनचास|पचास|इक्यावन|बावन|तिरपन|चौवन|पचपन|छप्पन|सत्तावन|अट्ठावन|उनसठ|साठ|इकसठ|बासठ|तिरसठ|चौंसठ|पैंसठ|छियासठ|सड़सठ|अड़सठ|उनहत्तर|सत्तर|इकहत्तर|बहत्तर|तिहत्तर|चौहत्तर|पचहत्तर|छिहत्तर|सतहत्तर|अठहत्तर|उनासी|अस्सी|इक्यासी|बयासी|तिरासी|चौरासी|पचासी|छियासी|सत्तासी|अट्ठासी|नवासी|नब्बे|इक्यानवे|बानवे|तिरानवे|चौरानवे|पचानवे|पंचानवे|छियानवे|सत्तानवे|अट्ठानवे|निन्यानवे|सौ|सैकड़ों|हज़ार|हजार|हज़ारों|हजारों|लाख|लाखों|करोड़|करोड़ों|आधा|आधी|आधे|दर्जन|दर्जनों|दुगन[ाीे]|दोगुन[ाीे]|डबल|डेढ़|ढाई|पौने|सवा'),
+  stem('ரெண்ட|இரண்ட|மூண[ுா]|மூன்ற|நால[ுா]|நான்க|அஞ்ச[ுா]|ஐந்த|ஆறு|ஆறா|ஏழு|ஏழா|எட்டு|எட்டா|ஒன்பத|ஒம்பத|பத்து|பத்தா|பதின|பதிமூ|பன்னி|பன்னெ|பன்னண்ட|பத்தொ|இருபத|இருவத|முப்பத|நாப்பத|நாற்ப|அம்பத|ஐம்பத|அறுபத|அறுவத|எழுபத|எழுவத|எண்ப|தொண்ணூ|நூறு|நூத்த|நூற்ற|இருநூ|முந்நூ|நாநூ|ஐநூ|அறுநூ|ஆயிர|லட்ச|கோடி|பாதி(?![\\p{L}\\p{M}])'),
 ];
 
 const DAY_WORDS = {
-  Sunday: /sunday|रविवार|संडे|इतवार|ஞாயிறு|ஞாயித்து|சண்டே/iu, Monday: /monday|सोमवार|मंडे|திங்கள்|மண்டே/iu,
-  Tuesday: /tuesday|मंगलवार|ट्यूसडे|செவ்வாய்/iu, Wednesday: /wednesday|बुधवार|वेडनसडे|புதன்/iu,
-  Thursday: /thursday|गुरुवार|गुरूवार|थर्सडे|வியாழன்|வியாழக்/iu, Friday: /friday|शुक्रवार|फ्राइडे|வெள்ளிக்|ஃப்ரைடே/iu,
-  Saturday: /saturday|शनिवार|सैटरडे|சனிக்|சனிக்கிழமை/iu,
+  Sunday: /sunday|\bsun\b|(?<!\p{L})रवि(?!\p{L})|रविवार|संडे|इतवार|ஞாயிறு|ஞாயித்து|சண்டே/iu, Monday: /monday|\bmon\b|सोमवार|मंडे|திங்கள்|மண்டே/iu,
+  Tuesday: /tuesday|\btues?\b|मंगलवार|ट्यूसडे|செவ்வாய்/iu, Wednesday: /wednesday|\bwed\b|बुधवार|वेडनसडे|புதன்/iu,
+  Thursday: /thursday|\bthu(rs)?\b|गुरुवार|गुरूवार|थर्सडे|வியாழன்|வியாழக்/iu, Friday: /friday|\bfri\b|शुक्रवार|फ्राइडे|வெள்ளிக்|ஃப்ரைடே/iu,
+  Saturday: /saturday|\bsat\b|(?<!\p{L})शनि(?!\p{L})|शनिवार|सैटरडे|சனிக்|சனிக்கிழமை/iu,
 };
 const NEEDS = [
   ['night', 'a late night', /midnight|late.?night|\bnight\b|(?<!\p{L})रात|आधी रात|நள்ளிரவு|நடுராத்திரி|ராத்திரி|இரவு|(?<!\p{L})நைட்/iu],
@@ -67,7 +66,9 @@ const NEEDS = [
   ['saving', 'savings', /\bsip\b|mutual fund|invest|बचत|சேமிப்பு/iu],
   ['cashback', 'cashback', /cashback|कैशबैक|கேஷ்பேக்/iu],
 ];
-const TIME_WORDS = /\b(morning|evening|afternoon)\b|(?<!\p{L})(सुबह|शाम|दोपहर)|காலை|சாயங்கால|மதிய/iu;
+// "बजे" and "மணி" with no figure in front are an hour said in words.
+const BARE_HOUR = /(?<!\d\s?-?)(बजे|बजकर|மணி|o'?clock)/iu;
+const TIME_WORDS = /\b(morning|evening|afternoon|noon|dawn|sunrise|sunset)\b|(?<!\p{L})(सुबह|सवेरे|भोर|शाम|दोपहर)|விடிய|விடிகாலை|காலை|சாயங்கால|மதிய/iu;
 
 // A statement shows the shop, never the plate. A dish in a roast is an invented fact.
 const DISHES = /biry?ani|pizza|burger|momos?|maggi|samosa|dosa|idli|naan|paneer|butter chicken|noodles|fries|chips|ice ?cream|chocolate|बिरयानी|पिज़्?ज़?ा|बर्गर|मोमो|मैगी|समोस|डोसा|पनीर|चिप्स|आइसक्रीम|பிரியாணி|பீட்சா|பர்கர்|மோமோ|தோசை|இட்லி|சிப்ஸ்|பரோட்டா/iu;
@@ -85,11 +86,24 @@ const OFF_LIMITS = [
 const bare = (s) => plain(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 const lastSentence = (s) => s.split(/(?<=[.!?।]["']?)\s+/).filter((x) => bare(x)).at(-1);
 
-const knownNames = (shops) => new RegExp([...shops].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^', 'gi');
+// Longest first, so "Swiggy Instamart" goes before "Swiggy".
+const knownNames = (shops) => new RegExp([...shops].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^', 'gi');
 
 const SCRIPT = { hinglish: /\p{Script=Devanagari}/u, tamil: /\p{Script=Tamil}/u };
 const LENGTH = { hinglish: [110, 290], tamil: [110, 350] };
-const OK_CAPITALS = new Set('Weekday Wardrobe Cart Account Discount Sale Parking Saving Smart Loyalty Toffee Speech Retirement Alarm Time Fit Gas Helmet Paper Register Rent Stove I AM PM SIP CEO OTP UPI GST HR VIP OTT App EMI IPO Gym India Indian ATM PIN TV WiFi OK Oscar Olympics Rider Courier Watchman Captain Founder Restaurant Hotel Statement Order Orders App Apps Returns Portfolio Security Phone Map Delivery Attendance Credited Debited Weekend Calendar Payment Payments Membership Investment Kitchen Parcel Food Bill Quick'.split(' '));
+const latinIn = (s) => (plain(s).toLowerCase().match(/[a-z][a-z']*/g) ?? []).map((w) => w.replace(/'s$|'$/g, ''));
+const EVERYDAY = new Set((`a i the of on in at to for and or not no yes only just one is was it this that my your am rs
+order orders ordered delivery deliver delivered rider riders food app apps phone phones screen map message messages notification notifications bill bills
+payment payments paid pay cash card upi bank account statement balance month monthly year yearly week weekly weekday weekdays weekend weekends day days daily
+time times late last first latest new old next same small smallest big cheap cheapest costly expensive free extra total online shopping cart sale discount offer
+swipe click tap scroll zoom refresh update status address home house room kitchen gas stove fridge lift gate register watchman security bell door street signal traffic
+helmet bike car auto ride rides cab cabs captain driver otp trip office meeting boss work job busy leave holiday attendance present absent punch entry
+money budget plan control limit cap saving savings save saved invest investment sip returns return refund cashback reward points tip salary credit credited debit debited
+subscription subscriptions series show shows movie watch gym membership member fitness fit exercise workout trainer class receipt
+separate single full empty half-day normal regular customer service party friend friends family-pack group chat reply seen call missed voice
+smart serious famous perfect simple easy hard real fake sorry please thanks hello hi ok okay wow super great nice best
+life problem solution excuse reason habit routine style level speed pace rate count number list alarm sleep mood tension relax chill
+come go going done start stop open close wait waiting ready sure enough again`).split(/\s+/));
 
 /** facts: the ones handed to the writer. cap: from findCap. roast: { lines, worry, cap }.
  *  idea: { joke, worry, cap } it was built on. The roast may say the joke's figures and no others, and each last
@@ -97,16 +111,19 @@ const OK_CAPITALS = new Set('Weekday Wardrobe Cart Account Discount Sale Parking
 export function check(roast, facts, cap, language, idea) {
   const why = [];
   const all = [...roast.lines, roast.worry, roast.cap];
-  const text = plain(all.join('\n'));
-  const own = facts.flatMap((f) => f.numbers);
   const shops = new Set(facts.flatMap((f) => f.shops));
+  const names = knownNames(shops);
+  const whole = plain(all.join('\n'));
+  // A shop the facts allow may be called Burger King or Bhai Bhai Hotel. Its own name is never the offence.
+  const text = whole.replace(names, '☐');
+  const own = facts.flatMap((f) => f.numbers);
   const has = (k) => facts.some((f) => f[k] || f.id === k);
 
   // Right numbers in the wrong place are still a lie ("one ₹6,196 order"), so each has its own seat:
   // the facts in the roast, one to a sentence; the yearly figure in the worry; the cap in the cap.
   const seats = [...roast.lines.map((l) => [l, own]), [roast.worry, [cap.numbers[1]]], [roast.cap, [cap.numbers[0]]]];
   for (const [line, allowed] of seats) {
-    for (const x of numbersIn(plain(line))) if (!numberAllowed(x, allowed)) why.push(`number not in the facts, or in the wrong place: ${x.raw} (${x.unit})`);
+    for (const x of numbersIn(plain(line).replace(names, '☐'))) if (!numberAllowed(x, allowed)) why.push(`number not in the facts, or in the wrong place: ${x.raw} (${x.unit})`);
     for (const s of plain(line).split(/(?<!\d)[.!?।]+|\n/)) if (numbersIn(s).filter((x) => x.unit !== 'date').length > 1) why.push(`two numbers in one breath: ${s.trim()}`);
   }
   const saidInLines = numbersIn(plain(roast.lines.join('\n')));
@@ -124,19 +141,16 @@ export function check(roast, facts, cap, language, idea) {
   for (const re of NUMBER_WORDS) for (const m of text.matchAll(re)) why.push(`number written as a word: ${m[0]}`);
 
   for (const [brand, re] of Object.entries(BRANDS)) {
-    if (!re.test(text) || shops.has(brand)) continue;
-    if (brand === 'Swiggy' && shops.has('Swiggy Instamart')) continue;
+    if (shops.has(brand) || !re.test(text)) continue;
     why.push(`shop not in the facts: ${brand}`);
   }
-  const known = [...shops].join(' ').toLowerCase();
-  for (const m of text.matchAll(/(?<=[^\s.!?।…"'\n]\s)[A-Z][A-Za-z']+/g)) {
-    if (OK_CAPITALS.has(m[0]) || known.includes(m[0].toLowerCase()) || Object.values(DAY_WORDS).some((re) => re.test(m[0]))) continue;
-    if (Object.values(BRANDS).some((re) => re.test(m[0]))) continue;
-    why.push(`a name not in the facts: ${m[0]}`);
-  }
+  // English words come from the joke, the facts or everyday speech. Anything else may be a name nobody checked.
+  const known = new Set(latinIn([idea?.joke, idea?.worry, idea?.cap, ...facts.flatMap((f) => [...f.say, ...f.shops, ...f.days]), ...Object.values(cap.closing(language))].join(' ')));
+  for (const w of new Set(latinIn(text))) if (!known.has(w) && !EVERYDAY.has(w)) why.push(`a word nobody checked: ${w}`);
 
   for (const [day, re] of Object.entries(DAY_WORDS)) if (re.test(text) && !facts.some((f) => f.days.includes(day))) why.push(`day not in the facts: ${day}`);
   for (const [key, what, re] of NEEDS) if (re.test(text) && !has(key)) why.push(`speaks of ${what}, which is not in the facts`);
+  if (BARE_HOUR.test(text)) why.push('an hour said in words');
   if (TIME_WORDS.test(text)) why.push('a time of day that no fact proves');
   if (DISHES.test(text)) why.push(`a dish the statement cannot show: ${text.match(DISHES)[0]}`);
   for (const [what, re] of OFF_LIMITS) if (re.test(text)) why.push(`off limits (${what}): ${text.match(re)[0]}`);
@@ -148,7 +162,7 @@ export function check(roast, facts, cap, language, idea) {
   const other = language === 'tamil' ? 'hinglish' : 'tamil';
   if (!SCRIPT[language].test(text) || SCRIPT[other].test(text)) why.push('wrong script');
   // English words are welcome, an English sentence is not. The app's own notification is the one exception.
-  if (/(?:\b[a-z']+\b[ ,]+){6,}/i.test(text.replace(/your order is on the way/gi, '').replace(knownNames(shops), ''))) why.push('a whole sentence in English');
+  if (/(?:\b[a-z']+\b[ ,]+){6,}/i.test(text.replace(/your order is on the way/gi, ''))) why.push('a whole sentence in English');
   const [lo, hi] = LENGTH[language];
   if (text.length < lo || text.length > hi) why.push(`length ${text.length}, wanted ${lo} to ${hi}`);
   if (language === 'hinglish' && /(?<![\p{L}\p{M}])तू(?![\p{L}\p{M}])[^।.!?\n]*(?:त[ाी] (?:है|था|थी)|रह[ाी] (?:है|था|थी|हो)|गय[ाी])/u.test(text)) why.push('guesses a man or a woman');

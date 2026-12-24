@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readCsv } from '../src/csv.js';
-import { readStatement, lastFullMonth } from '../src/statement.js';
+import { readStatement } from '../src/statement.js';
+import { lastFullMonth } from '../src/month.js';
 import { findFacts, findCap } from '../src/facts.js';
 import { shopOf } from '../src/shops.js';
 import * as made from './look-alikes.js';
@@ -30,10 +31,45 @@ for (const [name, pdf] of [['phonepe', made.phonepe(paid)], ['google pay', made.
   test(`${name}: every row comes back with its hour`, async () => {
     const got = await readStatement(pdf);
     assert.equal(got.kind, 'app');
+    assert.equal(got.unread, 0);
     same(got.rows, paid, true);
     assert.deepEqual(ids(got.rows), ids(rows).filter((id) => id !== 'salary'));
   });
 }
+
+const inOrder = (got, want) => assert.deepEqual(got.map(key(false)), want.map(key(false)));
+for (const opts of [{}, { gap: 0 }, { step: 12, gap: 8 }, { above: 1 }, { above: 0 }]) {
+  test(`icici particulars, narration above the amounts ${JSON.stringify(opts)}: no payment takes its neighbour's shop`, async () => {
+    const got = await readStatement(made.iciciOld(rows, opts));
+    assert.deepEqual(got.badPages, []);
+    inOrder(got.rows, rows);
+  });
+}
+
+test('a word typed in a bank transfer does not turn a person into a shop', async () => {
+  const notes = ['50100012345678-TPT-FOOD-SURESH KUMAR', 'MMT/IMPS/512345678901/Food/SURESH KU/HDFC0001', 'BIL/INFT/EFA1234567/Pizza money/SURESH KUMAR', 'SOMETHING NEW-SWIGGY MART-SURESH'];
+  let balance = 921400;
+  const list = notes.map((note, i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', note, amount: 300000, dir: 'out', balance: (balance -= 300000) }));
+  const got = await readStatement(made.iciciOld(list));
+  assert.deepEqual(got.rows.map((r) => r.payee), notes.map(() => 'Bank transfer'));
+});
+
+test('paying by credit card is still paying, and an unknown kind of row is counted, not swallowed', async () => {
+  const r = (payee, more) => ({ date: '2026-11-04', time: '00:05', payee, amount: 99900, dir: 'out', ...more });
+  const list = [r('Swiggy', { via: 'Paid by HDFC Bank RuPay Credit Card 1234' }), r('Zomato'), r('x', { says: 'Reversal of something', dir: 'in' })];
+  for (const pdf of [made.phonepe(list), made.gpay(list.slice(0, 2))]) {
+    const got = await readStatement(pdf);
+    assert.deepEqual(got.rows.map((x) => x.dir), ['out', 'out']);
+  }
+  assert.equal((await readStatement(made.phonepe(list))).unread, 1);
+  assert.equal((await readStatement(made.gpay(list.slice(0, 2), false, [999900, 0]))).unread, 1);
+});
+
+test('an overdrawn balance is read, not skipped', async () => {
+  let balance = 100000;
+  const list = ['Swiggy', 'Zomato', 'Uber'].map((payee, i) => ({ date: `2026-11-0${i + 1}`, payee, amount: 60000, dir: 'out', balance: (balance -= 60000) }));
+  for (const bank of ['hdfc', 'sbi', 'icici', 'iciciOld']) assert.equal((await readStatement(made[bank](list))).rows.length, 3, bank);
+});
 
 test('google pay: paise on the next line, and a self transfer is not spending', async () => {
   const r = (payee, amount) => ({ date: '2026-11-04', time: '00:05', payee, amount, dir: 'out' });
@@ -71,4 +107,11 @@ test('a few days of the next month do not become the month', () => {
   const next = [{ date: '2026-12-01', time: null, payee: 'Swiggy', amount: 100, dir: 'out' }];
   assert.equal(lastFullMonth([...rows, ...next]).length, rows.length);
   assert.deepEqual(lastFullMonth([]), []);
+});
+
+test('in its own thread: the same answer, the same refusals, and a clock that really stops it', async () => {
+  const { readSafely } = await import('../src/reader.js');
+  assert.equal((await readSafely(made.phonepe(paid))).rows.length, paid.length);
+  await assert.rejects(readSafely(Buffer.from('nope')), (e) => e.code === 'not-pdf');
+  await assert.rejects(readSafely(made.hdfc(rows), undefined, 1), (e) => e.code === 'too-slow');
 });

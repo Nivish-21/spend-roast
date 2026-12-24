@@ -3,6 +3,7 @@
 import { findFacts, findCap, tag } from './facts.js';
 import { IDEAS, draft, close, fill } from './writer.js';
 import { check } from './check.js';
+import { lastFullMonth } from './month.js';
 
 const TRIES = 3;
 const LEADS = 5; // how many of the strongest facts are in the draw
@@ -27,7 +28,8 @@ function asWritten(fact, idea, cap, language) {
 }
 
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
-export async function roast(rows, language, { seen = [], random = Math.random, write = draft } = {}) {
+export async function roast(all, language, { seen = [], random = Math.random, write = draft } = {}) {
+  const rows = lastFullMonth(all); // three months in one file are not "this month"
   const facts = findFacts(rows);
   const cap = findCap(rows);
   if (!facts.length || !cap) return null;
