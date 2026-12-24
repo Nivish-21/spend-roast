@@ -28,14 +28,17 @@ const isHabit = (rows) => rows.length >= 4 && 2 * Math.max(...rows.map((r) => r.
 
 // Money that came back was not spent. The same shop paying back the same amount is a return, whatever the row is called.
 // A part refund cannot be tied to one payment, so nothing that shop's habit costs can be claimed at all.
+const RETURNABLE = ['shopping', 'food', 'quick'];
 function withoutReturns(rows) {
   const gone = new Set();
   const unclear = new Set();
   for (const r of rows.filter((x) => x.dir === 'in' && x.cat !== 'salary')) {
     const { shop, cat } = shopOf(r.payee.replace(/refund|reversal|cashback|from/gi, ' '));
-    if (!shop) continue;
-    const bought = rows.findLast((x) => x.dir === 'out' && x.shop === shop && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
+    if (!shop && r.cat !== 'refund') continue;
+    // A refund that names no shop is matched by its amount alone.
+    const bought = rows.findLast((x) => x.dir === 'out' && (shop ? x.shop === shop : RETURNABLE.includes(x.cat)) && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
     if (bought) gone.add(bought.i);
+    else if (!shop) RETURNABLE.forEach((c) => unclear.add(c));
     else if (r.cat !== 'cashback') unclear.add(cat);
   }
   return rows.filter((r) => !gone.has(r.i) && !(r.dir === 'out' && unclear.has(r.cat)));

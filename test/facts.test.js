@@ -36,7 +36,7 @@ test('a statement without times can never prove a late night', () => {
 });
 
 test('nothing protected, and no named person, ever reaches a fact', () => {
-  const off = ['Ola Financial Services', 'Ola Money', 'Amazon ICICI Card', 'Axis Bank Flipkart', 'SBI Card Flipkart', 'AMAZONEMI', 'AMAZONLOAN', 'FLIPKARTEMI', 'Flipkart P', 'Amazon P', 'Amazon Pay Later', 'Flipkart Pay Later', 'Ola Money Postpaid', 'City Drug Store', 'Dawa Store', 'MediMart Stores', 'Coffin Shop', 'Antim Yatra Stores', 'Annadanam Food Fund', 'Playschool Canteen', 'Jan Aushadhi Store', 'Optical Store', 'Unknown General Stores', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Temple Donation', 'St Marys School Fees', 'Suresh', 'Lakshmi', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
+  const off = ['Groww Creditserv EMI', 'Groww Creditserv', 'SIP Academy', 'NPS School Fees', 'NPS Kumar', 'SIP Abacus', 'Ola Financial Services', 'Ola Money', 'Amazon ICICI Card', 'Axis Bank Flipkart', 'SBI Card Flipkart', 'AMAZONEMI', 'AMAZONLOAN', 'FLIPKARTEMI', 'Flipkart P', 'Amazon P', 'Amazon Pay Later', 'Flipkart Pay Later', 'Ola Money Postpaid', 'City Drug Store', 'Dawa Store', 'MediMart Stores', 'Coffin Shop', 'Antim Yatra Stores', 'Annadanam Food Fund', 'Playschool Canteen', 'Jan Aushadhi Store', 'Optical Store', 'Unknown General Stores', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Temple Donation', 'St Marys School Fees', 'Suresh', 'Lakshmi', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
   for (const p of off) assert.ok(['protected', 'person'].includes(shopOf(p).cat), p);
   const month = off.flatMap((p) => Array.from({ length: 20 }, (_, i) => row(day(i + 1), p, 900, '01:30')));
   assert.deepEqual(findFacts(month), []);
@@ -75,8 +75,8 @@ test('a person is a person: names, initials and surnames never read as a shop', 
 });
 
 test('a word with a second meaning does not make a treat', () => {
-  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge']) assert.ok(!FUN.has(shopOf(n).cat), n);
-  for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'SBI SIP']) assert.equal(shopOf(n).cat, 'saving', n);
+  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', "Domino's Pizza", 'BigBasket']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'Groww SIP', 'PPF deposit']) assert.equal(shopOf(n).cat, 'saving', n);
 });
 
 test('money that came back was not spent', () => {
@@ -84,9 +84,16 @@ test('money that came back was not spent', () => {
   const costs = (more) => findFacts([...bought, ...more]).find((f) => f.id === 'shopping')?.numbers.map((x) => x.value);
   assert.deepEqual(costs([]), [8, 8028]);
   assert.deepEqual(costs([row(day(20), 'Refund Myntra', 1007, null, 'in'), row(day(21), 'Myntra', 1000, null, 'in')]), [6, 6021]);
+  assert.deepEqual(costs([row(day(20), 'Refund Bank transfer', 1007, null, 'in')]), [7, 7021]);
+  assert.equal(costs([row(day(20), 'Refund Bank transfer', 333, null, 'in')]), undefined);
   assert.equal(costs([row(day(20), 'Refund Myntra', 333, null, 'in')]), undefined);
 });
 
 test('one investment is called one investment, never all that was saved', () => {
   assert.ok(findFacts(rows).every((f) => !/saved/i.test(f.say.join(' '))));
+});
+
+test('lunch at a dhaba is not ordering in', () => {
+  const month = [...Array.from({ length: 10 }, (_, i) => row(day(i + 1), 'Sharma Dhaba', 180, '13:20')), row(day(3), 'Cult.fit', 1999)];
+  assert.deepEqual(findFacts(month), []);
 });

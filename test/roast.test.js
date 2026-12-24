@@ -48,7 +48,7 @@ test('the three people have different habits to cap', () => {
 });
 
 test('random months from a long list of real shop names always end in a roast', async () => {
-  const names = ['Swiggy', 'Zomato', 'Burger King', 'Pizza Hut', 'Behrouz Biryani', 'Wow Momo', 'Bhai Bhai Hotel', 'KFC', 'Cafe 99', 'Hotel 37', 'A2B Sweets', 'Star 9 Bakery', '99 Pancakes Cafe', 'Amma Mess', 'Sai Ram Sweets', '7 Eleven Store', 'Blinkit', 'Zepto', 'Swiggy Instamart', 'Uber', 'Rapido', 'Starbucks', 'Myntra', 'Zara Retail', 'Netflix', 'Spotify', 'Hotstar', 'Groww SIP', 'Fat Belly Kitchen', 'Sunday Bakery', "Domino's Pizza", 'Night Owl Cafe', 'Cult.fit', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Suresh'];
+  const names = ['Swiggy', 'Zomato', 'Burger King', 'Pizza Hut', 'Behrouz Biryani', 'Wow Momo', 'Bhai Bhai Hotel', 'KFC', '99 Tea Stall', '37 Juice Corner', 'EatClub', 'Ola Cabs', 'Amazon', 'Flipkart', 'Nykaa', 'Prime Video', 'Third Wave Coffee', 'Hotel 37', 'A2B Sweets', 'Star 9 Bakery', '99 Pancakes Cafe', 'Amma Mess', 'Sai Ram Sweets', '7 Eleven Store', 'Blinkit', 'Zepto', 'Swiggy Instamart', 'Uber', 'Rapido', 'Starbucks', 'Myntra', 'Zara Retail', 'Netflix', 'Spotify', 'Hotstar', 'Groww SIP', 'Fat Belly Kitchen', 'Sunday Bakery', "Domino's Pizza", 'Night Owl Cafe', 'Cult.fit', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Suresh'];
   let n = 7;
   const random = () => (n = (n * 48271) % 2147483647) / 2147483647; // the same months every run
   let made = 0;

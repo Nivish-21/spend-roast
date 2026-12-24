@@ -2,7 +2,7 @@
 // Two shapes cover the five layouts: a bank's table with a running balance (HDFC, SBI, ICICI), and an app's list
 // of blocks with a printed time (PhonePe, Google Pay).
 import { pdfLines, StatementError } from './pdf.js';
-import { shopOf } from './shops.js';
+import { shopOf, knownShopIn } from './shops.js';
 
 export { StatementError };
 
@@ -189,8 +189,14 @@ function named(r) {
   const whole = all.find((x) => x.cat === 'protected') ?? (r.dir === 'in' ? all.find((x) => x.cat === 'salary') : null);
   const best = reads.find((x) => x.payee && shopOf(x.payee, r.dir).cat !== 'person') ?? reads[1];
   const payee = whole ? ways[all.indexOf(whole)] : best.payee ?? UNKNOWN;
-  const back = r.dir === 'in' && /refund|reversal|\brev\b/i.test(ways[1]) && !/^refund/i.test(payee) ? 'Refund ' : '';
-  return { payee: back + payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
+  if (r.dir === 'in' && !whole) {
+    // Refunds come back by card, NEFT, IMPS or reversal, each worded its own way. The shop is looked for anywhere.
+    const back = ways.some((w) => /refund|reversal|returned|\brev\b|\bcrv\b/i.test(w));
+    const shop = ways.map(knownShopIn).find(Boolean) ?? null;
+    const from = shop ?? payee;
+    return { payee: back && !/^refund/i.test(from) ? `Refund ${from}` : from, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
+  }
+  return { payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
 }
 
 // ---- payment apps ------------------------------------------------------------------------------------------------

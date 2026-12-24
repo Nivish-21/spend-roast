@@ -11,3 +11,5 @@
 - Test months made only of UPI payments stayed green while real mixes failed. The reader is now tested on 300 random months with cash, interest and fund debits in them.
 - A word on the shop list can be a person: "Darshini" is a tea shop and a name. Guarded by the names test in test/facts.test.js, thousands of combinations of Indian names.
 - Say only what the statement proves. "You saved ₹500" is false for anyone who also saves elsewhere; "an investment of ₹500" is always true. "Hotel" can be a night's stay. A refund cancels its purchase. Guarded by the last four tests in test/facts.test.js.
+- Four checks in a row found a shop guessed wrongly from one loose word. The guess was the fault, not the list. A shop now has to be known by name or carry a phrase with a single meaning. Everything else is left out of the roast.
+- Off-limits checks run first, always. Putting investments ahead of them let a loan and school fees through.

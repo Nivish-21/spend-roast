@@ -186,3 +186,12 @@ test('a refund printed on a bank statement is known as one', async () => {
   const list = [['UPI/DR/430000000001/Myntra/YESB/Pay', 'out'], ['UPI/CR/430000000002/Myntra/YESB/REFUND', 'in']].map(([line, dir], i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', says: ['WDL TFR', line], amount: 100000, dir, balance: (balance += dir === 'in' ? 100000 : -100000) }));
   assert.deepEqual((await readStatement(made.mixed(list, 'sbi'))).rows.map((r) => r.payee), ['Myntra', 'Refund Myntra']);
 });
+
+test('a refund by card, transfer or reversal is tied to its shop', async () => {
+  const back = ['CRV POS 416021XXXXXX1234 MYNTRA DESIGNS', 'REV-UPI-00001234567-MYNTRA@YBL-430000000001', 'NEFT CR-TEST0000001-MYNTRA DESIGNS-REFUND-N430', 'IMPS-430000000001-MYNTRA-REFUND', 'UPI/REV/430000000001/Myntra'];
+  for (const line of back) {
+    let balance = 900000;
+    const list = [['UPI/DR/430000000001/Myntra/YESB/Pay', 'out'], [line, 'in']].map(([says, dir], i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', says: [says], amount: 100000, dir, balance: (balance += dir === 'in' ? 100000 : -100000) }));
+    assert.equal((await readStatement(made.mixed(list, 'sbi'))).rows[1].payee, 'Refund Myntra', line);
+  }
+});
