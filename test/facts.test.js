@@ -6,6 +6,7 @@ import { findFacts, findCap, tag } from '../src/facts.js';
 import { shopOf } from '../src/shops.js';
 
 const rows = readCsv(fs.readFileSync(new URL('../samples/kabir.csv', import.meta.url), 'utf8'));
+const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing']);
 const row = (date, payee, rupees, time = null, dir = 'out') => ({ date, time, payee, amount: rupees * 100, dir });
 const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
 
@@ -35,7 +36,7 @@ test('a statement without times can never prove a late night', () => {
 });
 
 test('nothing protected, and no named person, ever reaches a fact', () => {
-  const off = ['Amazon Pay Later', 'Flipkart Pay Later', 'Ola Money Postpaid', 'City Drug Store', 'Dawa Store', 'MediMart Stores', 'Coffin Shop', 'Antim Yatra Stores', 'Annadanam Food Fund', 'Playschool Canteen', 'Jan Aushadhi Store', 'Optical Store', 'Unknown General Stores', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Temple Donation', 'St Marys School Fees', 'Suresh', 'Lakshmi', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
+  const off = ['Ola Financial Services', 'Ola Money', 'Amazon ICICI Card', 'Axis Bank Flipkart', 'SBI Card Flipkart', 'AMAZONEMI', 'AMAZONLOAN', 'FLIPKARTEMI', 'Flipkart P', 'Amazon P', 'Amazon Pay Later', 'Flipkart Pay Later', 'Ola Money Postpaid', 'City Drug Store', 'Dawa Store', 'MediMart Stores', 'Coffin Shop', 'Antim Yatra Stores', 'Annadanam Food Fund', 'Playschool Canteen', 'Jan Aushadhi Store', 'Optical Store', 'Unknown General Stores', 'Apollo Pharmacy', 'City Hospital', 'Bajaj Finance EMI', 'Temple Donation', 'St Marys School Fees', 'Suresh', 'Lakshmi', 'Dr Mehta', 'Dr. Rao Clinic', 'LIC Premium', 'Dream11'];
   for (const p of off) assert.ok(['protected', 'person'].includes(shopOf(p).cat), p);
   const month = off.flatMap((p) => Array.from({ length: 20 }, (_, i) => row(day(i + 1), p, 900, '01:30')));
   assert.deepEqual(findFacts(month), []);
@@ -61,4 +62,14 @@ test('every fact points at real rows and the cap is under what they spent', () =
   assert.equal(cap.cap, 8100);
   assert.equal(cap.yearly, 195000);
   assert.ok(cap.yearly <= cap.spent * 12, '"more than" stays true');
+});
+
+test('a person is a person: names, initials and surnames never read as a shop', () => {
+  const first = 'Aarav Aarti Abhishek Aditi Aishwarya Ajay Akash Akshaya Amala Amit Amrita Anand Anil Anjali Ankit Anu Anusha Arjun Arun Asha Ashok Ashwin Balaji Barkha Bhavan Bhavana Bhavani Bhavin Chandni Charu Chetan Chitra Darshan Darshini Deepa Deepak Devi Dhruv Dinesh Divya Durga Eshwar Farhan Fatima Ganesh Gaurav Gayathri Geetha Gita Gokul Gopal Govind Harini Harish Hari Hema Imran Indu Irfan Ishaan Jagan Janaki Jaya Jyoti Kabir Kala Kalyan Kamal Karan Karthik Kavitha Kavya Keerthi Kiran Kishore Krishna Kumar Lakshmi Lalitha Latha Lavanya Madhu Madhav Mahesh Mala Malar Manish Manju Meena Meera Mohan Mohini Mukesh Murali Nadia Nandini Naveen Neha Nikhil Nila Nisha Nithya Padma Pallavi Pooja Prabhu Pradeep Prakash Prasad Prasadam Praveen Preethi Priya Priyanka Pushpa Radha Raghav Rahul Raja Rajesh Rakesh Ram Ramya Rani Rashmi Ravi Rekha Rohan Rohit Roja Rukmini Sachin Sagar Sai Salman Sandhya Sanjay Sapna Saravanan Saritha Sathya Seema Selvi Shalini Shankar Shanti Shiva Shreya Shruti Shyam Sita Sneha Sonia Sri Srinivas Subha Sudha Sujatha Suman Sundar Sunil Sunita Suresh Surya Swathi Swapna Tamil Tara Tulasi Uma Usha Vani Varsha Vasanth Venkat Vidya Vijay Vikram Vimala Vinod Vishal Yamini Yash Zara Zoya Misti Mithai Chameli Chikoo Kulfi Barfi Honey Candy Cherry Coco Olive Pepper Ginger Basil Dolly Lovely Sweety Baby Ola'.split(' ');
+  const last = 'K R S M Kumar Reddy Iyer Sharma Singh Patel Khan Nair Das Rao Darshini Bhavan Priya Raj Barman Baker Cooke'.split(' ');
+  const wrong = [];
+  for (const f of first) for (const l of last) for (const n of [`${f} ${l}`, `${l} ${f}`, `${f} ${l}`.toUpperCase()]) if (FUN.has(shopOf(n).cat)) wrong.push(n);
+  for (const n of ['PVR Reddy', 'P V R Rao', 'K F C Das', 'C C D Nair', 'Darshini', 'Bhavan', 'Dominic', 'Swati Gyani']) if (FUN.has(shopOf(n).cat)) wrong.push(n);
+  assert.deepEqual(wrong, []);
+  for (const n of ['PVR', 'PVR Cinemas', 'PVR INOX', 'Ola Cabs', 'OLA', 'Uber', 'Swiggy']) assert.ok(FUN.has(shopOf(n).cat), n);
 });

@@ -2,11 +2,14 @@
 // Order matters: protected things are caught first, so nothing below can ever make a joke of them.
 
 // Matched with every space taken out as well: apps and UPI addresses print AMAZONPAYLATER in one piece.
+// A shop's name beside a bank's, in either order, is a card with the shop's picture on it. Asked of a payee, not of a whole
+// bank narration, which names a bank on every line.
+const CARD = /(amazon|flipkart|swiggy|zomato|myntra|ajio|uber|ola|tata ?neu).*(icici|axis|sbi|hdfc|kotak|rbl|bank|card|emi|loan)|(icici|axis|sbi|hdfc|kotak|rbl|bank|card|emi|loan).*(amazon|flipkart|swiggy|zomato|myntra|ajio|uber|ola|tata ?neu)/i;
 const PROTECTED_RUN = /paylater|postpaid|creditcard|personalloan|homeloan|carloan|goldloan|loanemi|emipayment|pharmac|hospital|clinic|medicals|insurance|donation|crematori/i;
 
 const PROTECTED = [
   ['health', /\b(hospitals?|clinics?|pharm\w*|aushadh\w*|ayurved\w*|homeo\w*|dispensary|surgical\w*|optic\w*|eye ?care|lens\w*|hearing|maternity|fertility|scans?|x-?ray|blood|health\w*|wellness|drugs?|dawa\w*|davakhana|medi(?!a\b|um|tat|terr|ev)\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
-  ['debt', /\b(amazon ?p(ay)?|(flipkart|swiggy|myntra|zomato|tata ?neu|ola|ajio)[ -]*(axis|sbi|hdfc|icici|kotak|bank|card)\w*|cards? ?(bill|payment|due)|pay ?later|postpaid|bnpl|mortgage|pawn\w*|chit ?funds?|micro ?fin\w*|capital|mpokket|stashfin|kissht|zest ?money|early ?salary|loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred(?! ?it)|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
+  ['debt', /\b(amazon ?p(ay)?|(flipkart|swiggy|myntra|zomato|tata ?neu|ola|ajio) *(axis|sbi|hdfc|icici|kotak|bank|card)\w*|flipkart p(ay)?|ola ?(money|financ\w*)|cards? ?(bill|payment|due)|pay ?later|postpaid|bnpl|mortgage|pawn\w*|chit ?funds?|micro ?fin\w*|capital|mpokket|stashfin|kissht|zest ?money|early ?salary|loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred(?! ?it)|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
   ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
   ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
   ['school', /\b(schools?|college|university|vidyalaya\w*|tuitions?|play ?schools?|pre ?schools?|nursery|kindergarten|creche|day ?care|madrasa\w*|fees?|academy|institute|byju\w*|exam\w*)\b/i],
@@ -25,7 +28,7 @@ const SHOPS = [
   ['Zepto', 'quick', /zepto|kiranakart/i],
   ['BigBasket', 'quick', /big ?basket|bbnow/i],
   ['Uber', 'cab', /\buber\b/i],
-  ['Ola', 'cab', /\bola ?(cabs|money)?\b|ani tech/i],
+  ['Ola', 'cab', /^ola$|\bola ?cabs?\b|ani tech/i],
   ['Rapido', 'cab', /rapido|roppen/i],
   ['Namma Yatri', 'cab', /namma yatri/i],
   ['Netflix', 'sub', /netflix/i],
@@ -49,18 +52,19 @@ const SHOPS = [
   ['Third Wave Coffee', 'cafe', /third wave/i],
   ['Chaayos', 'cafe', /chaayos/i],
   ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
-  ['PVR', 'outing', /\bpvr|inox\b/i],
+  ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox\b/i],
   ['the SIP', 'saving', /\b(sip|mutual fund|groww|zerodha|coin by|kuvera|ppf|recurring deposit|rd instal\w*)\b/i],
   ['', 'bill', /\b(electricity|bescom|tneb|tangedco|bses|water board|gas|airtel|jio|vi postpaid|vodafone|bsnl|broadband|recharge|rent|maintenance|society|pg|hostel|petrol|fuel|hpcl|bpcl|indian ?oil|metro|irctc|fastag|tax)\b/i],
 ];
 
 // A shop we do not know by name is only fair game when its own name says what it sells, and that is a treat.
+// Words that are also people's names (Darshini, Bhavan) stay off the list.
 // "Stores", "Mart" and "Shop" say nothing: that is how a drug store or a coffin shop would get in. Anything else may be
 // a person, and people are never joked about.
 const BUSINESS = [
-  ['cafe', /\b(tea|chai|coffee|cafe|juice|bakery|bakers|cakes?|ice ?cream|sweets|snacks|chaat|tiffin|darshini|canteen|parlour)\b/i],
+  ['cafe', /\b(tea|chai|coffee|cafe|juice|bakery|bakers|cakes?|ice ?cream|sweets|snacks|chaat|tiffin|canteen|parlour)\b/i],
   ['outing', /\b(bar|pub|lounge|brew\w*|taproom|club|cinemas?|bowling|arcade)\b/i],
-  ['food', /\b(restaurant|biryani|hotel|dhaba|kitchen|foods?|pizza|burger|momos?|shawarma|mess|bhavan|grill)\b/i],
+  ['food', /\b(restaurant|biryani|hotel|dhaba|kitchen|foods?|pizza|burger|momos?|shawarma|mess|grill)\b/i],
 ];
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
@@ -68,6 +72,7 @@ const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCas
 export function shopOf(payee, dir = 'out') {
   const text = String(payee);
   for (const [why, re] of PROTECTED) if (re.test(text)) return { shop: null, cat: 'protected', why };
+  if (!/[/@]|^upi/i.test(text) && CARD.test(text)) return { shop: null, cat: 'protected', why: 'card' };
   if (PROTECTED_RUN.test(text.replace(/[^a-z]/gi, ''))) return { shop: null, cat: 'protected', why: 'run' };
   if (dir === 'in') {
     if (/\b(salary|payroll|sal cr|stipend)\b/i.test(text)) return { shop: null, cat: 'salary' };

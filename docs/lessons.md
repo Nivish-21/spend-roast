@@ -9,3 +9,4 @@
 - "Store" and "Mart" do not say what is sold. A drug store got in that way. Only names that say they sell a treat may be joked about. Guarded by the list in test/facts.test.js.
 - Trimming a name before checking it hides what it was: "Amazon Pay ICICI Credit Card" became "Amazon". The off-limits check now runs first, on the whole text. Guarded by the card bill test in test/statement.test.js.
 - Test months made only of UPI payments stayed green while real mixes failed. The reader is now tested on 300 random months with cash, interest and fund debits in them.
+- A word on the shop list can be a person: "Darshini" is a tea shop and a name. Guarded by the names test in test/facts.test.js, thousands of combinations of Indian names.

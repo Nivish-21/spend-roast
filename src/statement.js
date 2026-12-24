@@ -41,7 +41,7 @@ function timeIn(s) {
 const HEADS = [
   ['value', /^value ?(dt|date)/i],
   ['date', /^(txn|transaction|tran|post)? ?date\b/i],
-  ['desc', /narration|description|remarks|particulars|details/i],
+  ['desc', /transaction ref|narration|description|remarks|particulars|details/i],
   ['ref', /chq|cheque|ref/i],
   ['out', /withdrawal|debit|^dr\b/i],
   ['in', /deposit|credit|^cr\b/i],
@@ -116,7 +116,8 @@ function bankRows(lines) {
       }
       if (!d.date) { unread++; continue; }
       const balance = money.at(-1);
-      const amount = money.at(-2);
+      // Some files print 0.00 on the side that is empty.
+      const amount = money.slice(0, -1).findLast((c) => toPaise(MONEY.exec(c.s)[1]) !== 0) ?? money.at(-2);
       const middle = (c) => c.x + c.w;
       const isOut = Math.abs(middle(amount) - cols.out.end) <= Math.abs(middle(amount) - cols.in.end);
       const b = MONEY.exec(balance.s);
@@ -138,7 +139,7 @@ function bankRows(lines) {
   }
   const table = lines.slice(at, at + 3).map((l) => l.text).join(' ');
   const read = withNarration(rows, loose, /particulars|remarks/i.test(table));
-  return { rows: read.rows, opening, unread: unread + read.unsure };
+  return { rows: read.rows, opening, unread };
 }
 
 // Which side of the ledger a number stands on is read from its column, then proved by the balance.
@@ -275,7 +276,11 @@ export async function readStatement(bytes, password) {
   const bank = bankRows(lines);
   if (bank?.rows.length) {
     const { rows, badPages } = prove(bank.rows, bank.opening);
-    if (rows.length) return { kind: 'bank', rows: rows.map(named), badPages, unread: bank.unread };
+    if (rows.length) {
+      const read = rows.map(named);
+      const blank = rows.filter((r, i) => read[i].payee === UNKNOWN && !r.parts.some((p) => OPENS.test(p))).length;
+      return { kind: 'bank', rows: read, badPages, unread: bank.unread + blank };
+    }
     throw new StatementError('does-not-add-up');
   }
   const { rows, unread } = appRows(lines);

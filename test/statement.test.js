@@ -54,6 +54,14 @@ for (const first of ['WDL TFR', 'TRANSFER TO 4897690162092 -', 'SOMETHING NOBODY
   });
 }
 
+for (const opts of [{ head: 'Transaction Reference' }, { zero: true }]) {
+  test(`other printings of the same table ${JSON.stringify(opts)}`, async () => {
+    const got = await readStatement(made.sbiOld(rows, opts));
+    assert.deepEqual(got.badPages, []);
+    inOrder(got.rows, rows);
+  });
+}
+
 test('the end of a long name on the next line still counts', async () => {
   const r = { date: '2026-11-04', time: '10:05', payee: 'Corner Sweets and', via: 'Medicals', amount: 5000, dir: 'out' };
   const pdf = made.makePdf([[[40, 90, 'Date'], [40, 110, 'Nov 04, 2026'], [140, 110, 'Paid to Corner Sweets and'], [420, 110, 'DEBIT'], [500, 110, '₹50'], [40, 120, '10:05 AM'], [140, 120, 'Medicals'], [140, 130, 'Transaction ID T26']]]);
