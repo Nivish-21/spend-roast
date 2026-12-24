@@ -2,7 +2,6 @@
 
 // The page cannot know how far a broken request got or whose fault it was, so it claims neither.
 const BROKEN = 'The roast did not come back. Check your connection and try again.';
-const LOST = 'That went wrong on our side, not yours. Try once more.';
 
 /** A problem with a sentence a person can read. code says which, so the page can ask for a password or a yes. */
 export class Trouble extends Error {
@@ -20,7 +19,7 @@ export async function* ask(url, body, signal) {
     throw new Trouble('offline', BROKEN);
   }
   if (!res.ok) {
-    const { code = 'lost', say = LOST } = await res.json().catch(() => ({}));
+    const { code = 'lost', say = BROKEN } = await res.json().catch(() => ({})); // not in our words: it came from something in between
     throw new Trouble(code, say);
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

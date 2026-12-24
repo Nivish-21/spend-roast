@@ -162,3 +162,9 @@ test('every figure in a fact can be worked out again from the payments shown as 
   }
   assert.ok(met.size >= 11, [...met].join());
 });
+
+test('"more than" is true of a round sum too', () => {
+  const cap = findCap(Array.from({ length: 8 }, (_, i) => row(day(i + 1), 'Swiggy', 250)));
+  assert.equal(cap.spent * 12, 24000);
+  assert.equal(cap.yearly, 23000);
+});

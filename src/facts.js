@@ -190,7 +190,7 @@ export function findCap(rawRows) {
   const [cat, rows] = biggest;
   const spent = sum(rows);
   const cap = Math.floor(spent / 2 / 100_00) * 100;
-  const yearly = Math.floor((spent * 12) / 100_000) * 1000; // whole thousands, rounded down: "more than" stays true
+  const yearly = (Math.ceil((spent * 12) / 100_000) - 1) * 1000; // the whole thousand below it, so "more than" is true even of a round sum
   return {
     cat, name: CAP_NAMES[cat], spent: rupees(spent), cap, saves: rupees(spent) - cap, yearly,
     closing: (language) => ({

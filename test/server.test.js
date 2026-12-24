@@ -298,7 +298,7 @@ test('the cap and the yearly figure can be worked out from the payments listed u
     const total = r.capRows.reduce((s, x) => s + x.amount, 0) / 100;
     assert.equal(Math.floor(total), r.spent);
     assert.equal(Math.floor(total / 2 / 100) * 100, r.limit);
-    assert.equal(Math.floor((total * 12) / 1000) * 1000, r.yearly);
+    assert.ok(r.yearly < total * 12 && r.yearly >= total * 12 - 1000);
     for (const figure of [r.limit, r.yearly]) assert.ok(`${r.worry} ${r.cap}`.includes(figure.toLocaleString('en-IN')));
     assert.ok(capSum(r).includes(r.spent.toLocaleString('en-IN')));
     n++;
@@ -312,10 +312,13 @@ const WAYS = {
   'the writer is good and the voice comes': { chat: 'good', tts: 'ok', says: [/got only this about you. Our code checked/, /got the finished roast/], not: [/our own joke/] },
   'the writer answers with a lie': { chat: 'bad', tts: 'ok', says: [/did not use what it wrote back/, /got the finished roast/], not: [/Our code checked/] },
   'the writer answers with nonsense': { chat: 'junk', tts: 'ok', says: [/did not use what it wrote back/], not: [/Our code checked/] },
-  'the writer never answers': { chat: 'hang', tts: 'ok', says: [/No answer came in time/], not: [/wrote back/] },
+  'the writer never answers': { chat: 'hang', tts: 'ok', says: [/No usable answer came back/], not: [/wrote back/] },
+  'Sarvam refuses, as it does with no credit left': { chat: 'fail', tts: 'fail', says: [/No usable answer came back/, /may have gone to the voice/], not: [/wrote back/, /in time/, /got the finished roast/] },
   'the voice fails': { chat: 'good', tts: 'fail', says: [/may have gone to the voice/], not: [/got the finished roast/] },
   'nothing may be spent': { money: 0, says: [/writer was not asked/, /voice was not asked/], not: [/wrote back/, /got only this/, /was sent/] },
   'there is no key': { key: false, says: [/writer was not asked/], not: [/wrote back/, /got only this/, /was sent/, /got the finished roast/] },
+  // last, because it sends Sarvam into its minute of rest
+  'nothing can be reached': { chat: 'down', tts: 'down', says: [/We asked the writer/, /No usable answer/, /may have gone/], not: [/was sent/, /got only this/, /got the finished roast/] },
 };
 for (const [way, o] of Object.entries(WAYS)) {
   test(`what the page says is true when ${way}`, async (t) => {
@@ -333,7 +336,8 @@ for (const [way, o] of Object.entries(WAYS)) {
       reached[what].push(what === 'chat' ? body.messages.at(-1).content : body.text);
       const how = o[what];
       if (how === 'hang') return new Promise(() => {});
-      if (how === 'fail') return new Response('{}', { status: 400 });
+      if (how === 'fail') return new Response('{}', { status: 402 });
+      if (how === 'down') throw new TypeError('fetch failed');
       if (what === 'tts') return new Response(JSON.stringify({ audios: ['bXAz'] }));
       const content = { good: JSON.stringify({ plan: 'x', lines: good.lines }), bad: JSON.stringify({ plan: 'x', lines: ['Zepto से 99 orders।'] }), junk: '{{{' }[how];
       return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }));
@@ -354,9 +358,20 @@ for (const [way, o] of Object.entries(WAYS)) {
   });
 }
 
+test('a voice that never comes is waited for so long and no longer', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const never = () => new Promise(() => {});
+  const started = Date.now();
+  const [, r, v] = await lines(await upload(await open(t, { voice: never, voiceWaitMs: 50 }), pdf));
+  assert.ok(r.lines.length);
+  assert.equal(v.audio, null);
+  assert.ok(Date.now() - started < 3000);
+});
+
 test('no sentence claims what nobody can know', async (t) => {
   const page = [...Object.values(SAY), ...['index.html', 'page.js', 'ask.js', 'claims.js'].map((f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'))].join('\n');
   assert.doesNotMatch(page, /never left|never leaves|nothing else about|no late-night|nothing is stored|every word is still/i);
   assert.equal(told({ by: 'idea', given: { facts: [], joke: '' } }, 'Kabir').after.includes('Document AI read the whole statement'), true);
   assert.equal(gaps({ unread: 1 }).includes('1'), false);
+  assert.match(told({ by: 'idea', scanned: true, given: { facts: [], joke: '' } }, null).after, /Document AI read the pictures/);
 });

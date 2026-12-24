@@ -16,7 +16,7 @@ import { limiter, gate, visitor } from './limits.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const VOICE_WAIT_MS = 8000; // a voice takes one or two seconds; past this the roast goes on in writing
+const VOICE_WAIT_MS = 8000; // the default: a voice takes one or two seconds; past this the roast goes on in writing
 const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
 const MAX_PICTURES = 4;
 const SCAN_NEEDS_RS = 12; // reading a scan costs four roasts, so it stops first and leaves the rest for them
@@ -31,11 +31,11 @@ export const SAY = {
   'wrong-password': 'That password did not open it. Banks often use your name and date of birth, or your customer ID.',
   broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
   'too-slow': 'This one took too long to read. Download just last month and try again.',
-  picture: 'This one is a picture, so Sarvam has to read it, and keeps it for up to 45 days. Cover your name and account number first.',
+  picture: 'There is no text in this one, so it is a picture and Sarvam has to read it, and keeps it for up to 45 days. Cover your name and account number first.',
   'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which we read ourselves.',
   'not-a-picture': 'Pictures have to be PNG or JPG.',
   'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
-  'no-scans': 'This is a picture of a statement, and those are not open yet. The PDF from your bank or UPI app works.',
+  'no-scans': 'There is no text to read in this one. It may be a picture, and those are not open yet. The PDF straight from your bank or UPI app is what this needs.',
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
   'too-clean': 'Nothing here adds up to a habit worth roasting. Try another month.',
@@ -106,7 +106,7 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, scans = process.env.SCANS === 'on', behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, scans = process.env.SCANS === 'on', behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
   const files = pageFiles(dir);
   const mayAsk = limiter([[300, 10 * MINUTE]], now); // a hall full of people shares one address, and a recorded roast costs nothing
   const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
@@ -123,7 +123,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   /** The sound, or nothing when it failed or took too long. */
   function inTime(sound) {
     let clock;
-    const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error('voice too slow')), VOICE_WAIT_MS); });
+    const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error('voice too slow')), voiceWaitMs); });
     return Promise.race([sound, late]).catch((e) => note('voice', e)).finally(() => clearTimeout(clock));
   }
 

@@ -277,7 +277,9 @@ async function start() {
     const voice = (await parts.next()).value;
     if (!voice.audio) roast.quiet = voice.say;
     const clip = await load(voice.audio, linesOf(roast));
-    await Promise.all([beat, document.fonts.load(`900 40px Noto`, linesOf(roast).join(''))]);
+    // The letters are worth a second's wait and no more: a font that does not come must not cost anyone their roast.
+    const letters = document.fonts.load('900 40px Noto', linesOf(roast).join('')).catch(() => {});
+    await Promise.all([beat, Promise.race([letters, wait(1000)])]);
     if (trip.signal.aborted) return;
     Object.assign(now, { roast, clip, picture: null });
     perform();

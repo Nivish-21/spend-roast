@@ -69,3 +69,17 @@ test('after three failures in a row Sarvam is left alone, and the next call is r
   await assert.rejects(say('g'), { status: 503 });
   assert.deepEqual([spent(), calls], [before, asked]);
 });
+
+test('after the minute one more failure is a rest again, and one good answer ends it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120_000 });
+  const down = async () => { throw new TypeError('network'); };
+  globalThis.fetch = down;
+  await assert.rejects(say('h'), { name: 'TypeError' }); // asked again, and it failed
+  await assert.rejects(say('i'), { unsent: true });
+  t.mock.timers.tick(61_000);
+  globalThis.fetch = async () => answer();
+  assert.ok(await say('j'));
+  globalThis.fetch = down;
+  await assert.rejects(say('k'), { name: 'TypeError' });
+  await assert.rejects(say('l'), { name: 'TypeError' }); // one failure after a good answer is not a rest
+});

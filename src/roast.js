@@ -26,7 +26,7 @@ function draw(facts, language, seen, random) {
 }
 
 /** { good }: the first draft that passed the check, as soon as there is one. Otherwise { reason }: 'refused' when Sarvam
- *  answered and nothing could be used, 'silent' when it was asked and did not answer in time, 'unasked' when nothing was sent. */
+ *  answered and nothing could be used, 'silent' when it was asked and no answer came: too slow, refused or out of reach, 'unasked' when nothing was sent. */
 function firstGood(drafts, waitMs) {
   let clock;
   let answered = false;
