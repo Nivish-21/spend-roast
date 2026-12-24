@@ -19,7 +19,7 @@ const asIdea = (rows, language, o) => roast(rows, language, { ...o, write: broke
 const mp3 = async () => Buffer.from('mp3');
 
 async function open(t, options = {}) {
-  const server = makeServer({ write: asIdea, voice: mp3, money: () => 50, ...options });
+  const server = makeServer({ write: asIdea, voice: mp3, money: () => 50, scans: true, ...options });
   await new Promise((go) => server.listen(0, '127.0.0.1', go));
   t.after(() => { server.closeAllConnections(); server.close(); });
   return `http://127.0.0.1:${server.address().port}`;
@@ -127,6 +127,9 @@ test('scans stop before the money for roasts is touched, and a visitor gets thre
   const code = async (base) => { const res = await pictures(base, [PNG], 'yes'); return res.status === 200 ? 'ok' : (await res.json()).code; };
   assert.equal(await code(await open(t, { money: () => 11, scan: async () => read })), 'no-scans');
   assert.equal(await code(await open(t, { scan: broke })), 'no-scans');
+  let sent = 0;
+  assert.equal(await code(await open(t, { scans: undefined, scan: async () => (sent++, read) })), 'no-scans'); // off unless switched on
+  assert.equal(sent, 0);
   const base = await open(t, { scan: async () => read });
   assert.deepEqual([await code(base), await code(base), await code(base), await code(base)], ['ok', 'ok', 'ok', 'no-scans']);
 });

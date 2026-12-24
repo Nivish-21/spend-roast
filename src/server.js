@@ -33,7 +33,7 @@ export const SAY = {
   'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which never leaves here.',
   'not-a-picture': 'Pictures have to be PNG or JPG.',
   'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
-  'no-scans': 'Pictures cannot be read right now. The PDF from your bank or UPI app still works.',
+  'no-scans': 'Pictures are not open yet. The PDF from your bank or UPI app works.',
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
   'too-clean': 'Nothing to roast. No late-night orders, no habit that adds up. Annoyingly sensible. Try another month.',
@@ -101,7 +101,7 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, scans = process.env.SCANS === 'on', behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
   const files = pageFiles(dir);
   const mayAsk = limiter([[40, 10 * MINUTE]], now);
   const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
@@ -154,6 +154,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
 
   /** Only with a yes: this is the one thing a visitor gives us that leaves this server. The page has already covered what they hid. */
   async function readPictures(who, pictures, agreed) {
+    if (!scans) throw new Told('no-scans', 503); // off until how long Sarvam keeps a picture is settled, see docs/status.md
     if (!agreed) throw new Told('not-agreed');
     if (pictures.length > MAX_PICTURES) throw new Told('too-many-pictures');
     const types = pictures.map(pictureType);
