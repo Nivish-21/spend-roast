@@ -4,9 +4,11 @@ Working, with tests: reading five statement layouts, finding the patterns, writi
 
 Limits for each visitor: 12 statements an hour, and 6 roasts an hour that cost money. After that, or when the money limit is reached, a real person still gets their roast in writing and the invented people play a recorded one.
 
+The page: pick an invented person or bring a PDF, hear the roast with each word shown as it is said, see the payments behind it, the cap, and a picture to share.
+
 Next, in this order:
-1. The look of the page.
-2. A card and a clip to share. Neither will show a salary, a balance or a person's name.
+1. A public address.
+2. A clip to share, beside the picture. Neither shows a salary, a balance or a person's name.
 3. A way to leave a payment out before the roast is written.
 4. Two milder voices besides the harsh one.
 

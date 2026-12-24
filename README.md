@@ -45,4 +45,4 @@ Other settings: `PORT`, `HOST`, `DATA_DIR` (where the spending ledger is kept), 
 
 ## Not built yet
 
-The look of the page, the share card, and the two milder voices.
+A public address, a clip to share beside the picture, and the two milder voices.

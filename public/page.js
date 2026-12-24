@@ -164,7 +164,7 @@ function finish() {
   big.style.setProperty('--fit', `${Math.max(44, Math.min(room / 0.95, (big.clientWidth * 0.98) / ratio, 260))}px`);
   $('skip').hidden = true;
   $('replay').hidden = false;
-  if (!roast.quiet) $('hush').textContent = roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Written and spoken just now, with Sarvam Bulbul.';
+  if (!roast.quiet) $('hush').textContent = roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Spoken just now by Sarvam Bulbul.';
   showRows(roast);
   showWords(roast, language);
   $('end-say').focus({ preventScroll: true });
@@ -271,6 +271,8 @@ function trouble({ code, message }) {
 
 function bring() {
   now.stop?.();
+  now.trip?.abort();
+  Object.assign(now, { who: null, roast: null }); // so a tap on a language here starts nobody's roast
   say('Bring one month.', {
     more: 'Download the statement from your bank or UPI app as a PDF. We read it in our server\'s memory and forget it. Sarvam gets one or two facts from it, such as “Placed 34 food orders”, and the finished roast to speak. It may keep those lines. It never gets the statement.',
     acts: [['Choose the PDF', choose], ['Not now', home]],
