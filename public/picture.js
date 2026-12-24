@@ -55,21 +55,23 @@ export async function draw(roast, language, figure) {
   const groups = around(roast.lines, figure);
   const big = groups[0].length || groups[1] !== roast.lines ? figure : null;
   let tall = 0;
+  // Hindi and Tamil letters reach higher and lower than figures do.
+  const [up, down] = /[\u0900-\u0BFF]/.test(big ?? '') ? [1, 0.26] : [0.76, 0];
   if (big) {
     c.font = font(900, 100, 'extra-condensed');
     tall = Math.min((100 * inner) / c.measureText(big).width, 330);
   }
   const GAP = big ? 34 : 0;
   const box = CARD_H - 2 * PAD;
-  const words = sized(c, groups, inner, box, 104, leading, tall * 0.76 + GAP);
-  let y = EDGE + PAD + (box - tall * 0.76 - GAP - words.rows.flat().length * words.step) / 2;
+  const words = sized(c, groups, inner, box, 104, leading, tall * (up + down) + GAP);
+  let y = EDGE + PAD + (box - tall * (up + down) - GAP - words.rows.flat().length * words.step) / 2;
   const write = (rows) => { c.font = font(800, words.size); for (const r of rows) { y += words.step; c.fillText(r, EDGE + PAD, y - words.size * 0.3); } };
   write(words.rows[0]);
   if (big) {
-    y += tall * 0.76 + GAP / 2;
+    y += tall * up + GAP / 2;
     c.font = font(900, tall, 'extra-condensed');
     c.fillText(big, EDGE + PAD - tall * 0.03, y);
-    y += GAP / 2;
+    y += tall * down + GAP / 2;
   }
   write(words.rows[1]);
 

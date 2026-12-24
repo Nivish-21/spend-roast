@@ -104,7 +104,7 @@ const note = (where, e) => console.error(new Date().toISOString(), where, e?.nam
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
 export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, scans = process.env.SCANS === 'on', behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
   const files = pageFiles(dir);
-  const mayAsk = limiter([[40, 10 * MINUTE]], now);
+  const mayAsk = limiter([[300, 10 * MINUTE]], now); // a hall full of people shares one address, and a recorded roast costs nothing
   const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
   const mayPay = limiter([[6, HOUR], [15, 24 * HOUR]], now); // roasts that cost money
   const mayScan = limiter([[3, 24 * HOUR]], now);

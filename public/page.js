@@ -8,7 +8,7 @@ const LANG = { hinglish: 'hi', tamil: 'ta' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MOST_BYTES = 10 * 1024 * 1024;
 const ROWS_AT_FIRST = 8;
-const BEAT_MS = 1000; // how long "106 payments." stands before the voice starts
+const BEAT_MS = 800; // how long "106 payments." stands before the voice starts
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const touch = matchMedia('(pointer: coarse)');
 const rs = (n) => `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

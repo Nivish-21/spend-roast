@@ -33,7 +33,9 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 
 /* The card. It never leaves; only what is on it changes. */
 .card { position: relative; background: var(--card); color: var(--room); min-height: clamp(224px, 38svh, 380px); display: grid; overflow: hidden; }
-body:not([data-at='door']) .card { height: clamp(320px, 56svh, 480px); min-height: 0; }
+body:not([data-at='door']) .card { min-height: clamp(320px, 56svh, 480px); }
+/* While it performs the card keeps one size; a card with buttons on it may grow on a short phone. */
+body[data-at='show'] .card { height: clamp(320px, 56svh, 480px); min-height: 0; }
 .face { grid-area: 1 / 1; min-width: 0; min-height: 0; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
 #door { justify-content: space-between; gap: 14px; }
 h1 { font-size: clamp(34px, 11vw, 60px); font-weight: 900; font-stretch: 72%; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
