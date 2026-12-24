@@ -9,7 +9,7 @@ Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it wa
 ## How it works
 
 1. **The statement is read by our own code, in memory** (`src/statement.js`). It is modelled on the published column lists of HDFC, SBI, ICICI, PhonePe and Google Pay statements, and has not been tried on a real one yet. Bank rows are proved against the running balance. A row that does not add up is left out, and its page is named.
-2. **Code finds the patterns** (`src/facts.js`): orders after midnight, the same tea stall on 23 days, five subscriptions, the ₹500 saved beside the ₹16,331 eaten. Each one keeps the rows that prove it.
+2. **Code finds the patterns** (`src/facts.js`): orders after midnight, the same tea stall on 23 days, five subscriptions, the ₹500 invested beside the ₹16,331 eaten. Each one keeps the rows that prove it.
 3. **Some things are never joked about** (`src/shops.js`). Medicine, hospitals, loans, insurance, school fees, religious giving, funerals, betting and money sent to people are taken out before anything is written.
 4. **Sarvam 105B writes the roast** (`src/writer.js`). It gets one or two facts and one comic idea, and never the statement. The ideas in `src/ideas.js` were written beforehand, so the model builds on them and does not invent the joke from nothing.
 5. **Code checks every line** (`src/check.js`). Every word has to come from the joke, the facts or a list of everyday words, and every number has to be the right one in the right place. Otherwise the roast is thrown away. If three tries fail, the idea is said as it stands with the person's own figures.

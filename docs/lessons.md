@@ -10,3 +10,4 @@
 - Trimming a name before checking it hides what it was: "Amazon Pay ICICI Credit Card" became "Amazon". The off-limits check now runs first, on the whole text. Guarded by the card bill test in test/statement.test.js.
 - Test months made only of UPI payments stayed green while real mixes failed. The reader is now tested on 300 random months with cash, interest and fund debits in them.
 - A word on the shop list can be a person: "Darshini" is a tea shop and a name. Guarded by the names test in test/facts.test.js, thousands of combinations of Indian names.
+- Say only what the statement proves. "You saved ₹500" is false for anyone who also saves elsewhere; "an investment of ₹500" is always true. "Hotel" can be a night's stay. A refund cancels its purchase. Guarded by the last four tests in test/facts.test.js.

@@ -189,7 +189,8 @@ function named(r) {
   const whole = all.find((x) => x.cat === 'protected') ?? (r.dir === 'in' ? all.find((x) => x.cat === 'salary') : null);
   const best = reads.find((x) => x.payee && shopOf(x.payee, r.dir).cat !== 'person') ?? reads[1];
   const payee = whole ? ways[all.indexOf(whole)] : best.payee ?? UNKNOWN;
-  return { payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
+  const back = r.dir === 'in' && /refund|reversal|\brev\b/i.test(ways[1]) && !/^refund/i.test(payee) ? 'Refund ' : '';
+  return { payee: back + payee, amount: r.amount, dir: r.dir, date: r.date, time: r.time };
 }
 
 // ---- payment apps ------------------------------------------------------------------------------------------------

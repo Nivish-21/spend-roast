@@ -53,24 +53,28 @@ const SHOPS = [
   ['Chaayos', 'cafe', /chaayos/i],
   ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
   ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox\b/i],
-  ['the SIP', 'saving', /\b(sip|mutual fund|groww|zerodha|coin by|kuvera|ppf|recurring deposit|rd instal\w*)\b/i],
   ['', 'bill', /\b(electricity|bescom|tneb|tangedco|bses|water board|gas|airtel|jio|vi postpaid|vodafone|bsnl|broadband|recharge|rent|maintenance|society|pg|hostel|petrol|fuel|hpcl|bpcl|indian ?oil|metro|irctc|fastag|tax)\b/i],
 ];
 
 // A shop we do not know by name is only fair game when its own name says what it sells, and that is a treat.
-// Words that are also people's names (Darshini, Bhavan) stay off the list.
+// Words that are also people's names (Darshini, Bhavan, Bar) stay off the list, and so do words with a second meaning:
+// a hotel is a night's stay, a parlour is for hair, a club does charity.
 // "Stores", "Mart" and "Shop" say nothing: that is how a drug store or a coffin shop would get in. Anything else may be
 // a person, and people are never joked about.
 const BUSINESS = [
-  ['cafe', /\b(tea|chai|coffee|cafe|juice|bakery|bakers|cakes?|ice ?cream|sweets|snacks|chaat|tiffin|canteen|parlour)\b/i],
-  ['outing', /\b(bar|pub|lounge|brew\w*|taproom|club|cinemas?|bowling|arcade)\b/i],
-  ['food', /\b(restaurant|biryani|hotel|dhaba|kitchen|foods?|pizza|burger|momos?|shawarma|mess|grill)\b/i],
+  ['cafe', /\b(tea|chai|coffee|cafe|juices?|bakery|bakers|cakes?|ice ?creams?|sweets|snacks|chaat|tiffins?)\b/i],
+  ['outing', /\b(taproom|brewery|brewpub|microbrewery|cinemas?|bowling)\b/i],
+  ['food', /\b(restaurants?|biryani|dhaba|pizza|burgers?|momos|shawarma)\b/i],
 ];
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
 
+// Looked for before anything else, or "HDFC Mutual Fund" is taken for a charity.
+const SAVING = /\b(sip|mutual ?funds?|groww|zerodha|upstox|kuvera|indmoney|angel ?one|smallcase|indian clearing|iccl|nsccl|bse star|nps|ppf|(recurring|fixed) deposit)\b/i;
+
 export function shopOf(payee, dir = 'out') {
   const text = String(payee);
+  if (dir === 'out' && SAVING.test(text) && !/\bloans?\b/i.test(text)) return { shop: null, cat: 'saving' };
   for (const [why, re] of PROTECTED) if (re.test(text)) return { shop: null, cat: 'protected', why };
   if (!/[/@]|^upi/i.test(text) && CARD.test(text)) return { shop: null, cat: 'protected', why: 'card' };
   if (PROTECTED_RUN.test(text.replace(/[^a-z]/gi, ''))) return { shop: null, cat: 'protected', why: 'run' };

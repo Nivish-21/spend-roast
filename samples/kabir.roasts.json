@@ -23,18 +23,18 @@
     "id": "saving-1",
     "language": "hinglish",
     "facts": [
-      "Saved ₹500 this month.",
+      "Put ₹500 into an investment.",
       "Spent ₹16,331 on ordering food."
     ],
     "fact": "saving",
     "idea": {
-      "joke": "खाना ₹16,331. बचत ₹500. इतना तो लोग tip में छोड़ देते हैं।",
+      "joke": "खाना ₹16,331. Investment ₹500. इतना तो लोग tip में छोड़ देते हैं।",
       "worry": "और तेरा future अब भी tip पे चल रहा है।",
       "cap": "इस बार tip खुद को देना।"
     },
     "lines": [
-      "खाने के orders ₹16,331।",
-      "बचत ₹500।",
+      "₹16,331 का खाना।",
+      "₹500 का investment।",
       "इतना तो लोग tip में छोड़ देते हैं।"
     ],
     "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। और तेरा future अब भी tip पे चल रहा है।",
@@ -185,7 +185,7 @@
     "id": "food-2",
     "language": "hinglish",
     "facts": [
-      "Ordered food in 34 times."
+      "Placed 34 food orders."
     ],
     "fact": "food",
     "idea": {
@@ -268,18 +268,18 @@
     "id": "saving-0",
     "language": "tamil",
     "facts": [
-      "Saved ₹500 this month.",
+      "Put ₹500 into an investment.",
       "Spent ₹16,331 on ordering food."
     ],
     "fact": "saving",
     "idea": {
-      "joke": "சாப்பாடு ₹16,331. Saving ₹500. அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்.",
+      "joke": "சாப்பாடு ₹16,331. Investment ₹500. அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்.",
       "worry": "இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.",
       "cap": "இந்த தடவ sorry வேணாம், save பண்ணு."
     },
     "lines": [
       "சாப்பாடு ₹16,331.",
-      "Saving ₹500.",
+      "Investment ₹500.",
       "அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்."
     ],
     "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.",
@@ -289,7 +289,7 @@
     "id": "food-2",
     "language": "tamil",
     "facts": [
-      "Ordered food in 34 times."
+      "Placed 34 food orders."
     ],
     "fact": "food",
     "idea": {
@@ -409,7 +409,7 @@
     "id": "food-1",
     "language": "tamil",
     "facts": [
-      "Ordered food in 34 times."
+      "Placed 34 food orders."
     ],
     "fact": "food",
     "idea": {
@@ -450,18 +450,18 @@
     "id": "saving-3",
     "language": "tamil",
     "facts": [
-      "Saved ₹500 this month."
+      "Put ₹500 into an investment."
     ],
     "fact": "saving",
     "idea": {
-      "joke": "₹500. SIP-ன்னு பேரு சரியா தான் இருக்கு. ஒரு sip மட்டும் saving, மீதி எல்லாம் சாப்பாடு.",
+      "joke": "SIP ₹500. SIP-ன்னு பேரு சரியா தான் இருக்கு. ஒரு sip மட்டும் investment, மீதி எல்லாம் சாப்பாடு.",
       "worry": "Retirement-க்கும் ஒரு sip தான் மிஞ்சும்.",
       "cap": "இந்த தடவ sip பெருசு, plate சின்னது."
     },
     "lines": [
-      "இந்த மாசம் ₹500 தான் save பண்ணிருக்க.",
+      "₹500 investment-ல போட்டிருக்க.",
       "SIP-ன்னு பேரு சரியா தான் இருக்கு.",
-      "ஒரு sip மட்டும் saving, மீதி எல்லாம் சாப்பாடு."
+      "ஒரு sip மட்டும் investment, மீதி எல்லாம் சாப்பாடு."
     ],
     "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. Retirement-க்கும் ஒரு sip தான் மிஞ்சும்.",
     "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ sip பெருசு, plate சின்னது."

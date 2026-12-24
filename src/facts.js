@@ -26,15 +26,19 @@ export function tag(rows) {
 // One big payment among small ones is a purchase, not a habit. A year of it or a cap on it would be nonsense.
 const isHabit = (rows) => rows.length >= 4 && 2 * Math.max(...rows.map((r) => r.amount)) <= sum(rows);
 
-// Something sent back and refunded in full was not spent.
+// Money that came back was not spent. The same shop paying back the same amount is a return, whatever the row is called.
+// A part refund cannot be tied to one payment, so nothing that shop's habit costs can be claimed at all.
 function withoutReturns(rows) {
   const gone = new Set();
-  for (const r of rows.filter((x) => x.cat === 'refund')) {
-    const { shop } = shopOf(r.payee.replace(/refund|reversal|from/gi, ' '));
-    const bought = rows.findLast((x) => x.dir === 'out' && x.shop && x.shop === shop && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
+  const unclear = new Set();
+  for (const r of rows.filter((x) => x.dir === 'in' && x.cat !== 'salary')) {
+    const { shop, cat } = shopOf(r.payee.replace(/refund|reversal|cashback|from/gi, ' '));
+    if (!shop) continue;
+    const bought = rows.findLast((x) => x.dir === 'out' && x.shop === shop && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
     if (bought) gone.add(bought.i);
+    else if (r.cat !== 'cashback') unclear.add(cat);
   }
-  return rows.filter((r) => !gone.has(r.i));
+  return rows.filter((r) => !gone.has(r.i) && !(r.dir === 'out' && unclear.has(r.cat)));
 }
 
 export function findFacts(rawRows) {
@@ -53,7 +57,7 @@ export function findFacts(rawRows) {
   const ordered = [...food, ...quick];
 
   if (food.length >= 6 && isHabit(food)) {
-    add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops: [], slots: { orders: food.length } });
+    add('food', 6, [`Placed ${food.length} food orders.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops: [], slots: { orders: food.length } });
   }
 
   const bought = of('shopping');
@@ -137,7 +141,7 @@ export function findFacts(rawRows) {
 
   const saved = out.filter((r) => r.cat === 'saving');
   if (saved.length && isHabit(food) && sum(food) >= 5 * sum(saved)) {
-    add('saving', 9, [`Saved ${inr(sum(saved))} this month.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: [], saving: true, slots: { saved: inr(sum(saved)), food: inr(sum(food)) } });
+    add('saving', 9, [`Put ${inr(sum(saved))} into an investment.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: [], saving: true, slots: { saved: inr(sum(saved)), ...(saved.every((r) => /\bsip\b/i.test(r.payee)) && { sip: 'SIP' }), food: inr(sum(food)) } });
   }
 
   const cashback = rows.filter((r) => r.cat === 'cashback');

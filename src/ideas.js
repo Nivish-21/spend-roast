@@ -41,12 +41,12 @@ export const IDEAS = {
     ],
     saving: [
       {
-        joke: 'खाना {food}. बचत {saved}. ये investment नहीं है। ये खुद को लिखा हुआ माफ़ीनामा है।',
+        joke: 'खाना {food}. Investment {saved}. ये investment नहीं है। ये खुद को लिखा हुआ माफ़ीनामा है।',
         worry: 'इतना बड़ा माफ़ीनामा कोई bank नहीं लेता।',
         cap: 'इस बार sorry मत लिखना, बचा लेना।',
       },
       {
-        joke: 'खाना {food}. बचत {saved}. इतना तो लोग tip में छोड़ देते हैं।',
+        joke: 'खाना {food}. Investment {saved}. इतना तो लोग tip में छोड़ देते हैं।',
         worry: 'और तेरा future अब भी tip पे चल रहा है।',
         cap: 'इस बार tip खुद को देना।',
       },
@@ -56,7 +56,7 @@ export const IDEAS = {
         cap: 'Founder को थोड़ा struggle करने दे।',
       },
       {
-        joke: '{saved}. नाम सही है, SIP. बचत का बस एक sip, बाकी पूरा खाना।',
+        joke: '{sip} {saved}. नाम सही है, SIP. Investment का बस एक sip, बाकी पूरा खाना।',
         worry: 'Retirement पे भी बस एक sip ही मिलेगा।',
         cap: 'इस बार sip बड़ा, plate छोटी।',
       },
@@ -249,12 +249,12 @@ export const IDEAS = {
     ],
     saving: [
       {
-        joke: 'சாப்பாடு {food}. Saving {saved}. அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்.',
+        joke: 'சாப்பாடு {food}. Investment {saved}. அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்.',
         worry: 'இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.',
         cap: 'இந்த தடவ sorry வேணாம், save பண்ணு.',
       },
       {
-        joke: 'சாப்பாடு {food}. Saving {saved}. அவ்ளோ காச மத்தவங்க tip-ஆ வச்சுட்டுப் போவாங்க.',
+        joke: 'சாப்பாடு {food}. Investment {saved}. அவ்ளோ காச மத்தவங்க tip-ஆ வச்சுட்டுப் போவாங்க.',
         worry: 'உன் future இன்னும் tip-ல தான் ஓடுது.',
         cap: 'இந்த தடவ tip-அ உனக்கு வை.',
       },
@@ -264,7 +264,7 @@ export const IDEAS = {
         cap: 'Founder கொஞ்சம் கஷ்டப்படட்டும்.',
       },
       {
-        joke: '{saved}. SIP-ன்னு பேரு சரியா தான் இருக்கு. ஒரு sip மட்டும் saving, மீதி எல்லாம் சாப்பாடு.',
+        joke: '{sip} {saved}. SIP-ன்னு பேரு சரியா தான் இருக்கு. ஒரு sip மட்டும் investment, மீதி எல்லாம் சாப்பாடு.',
         worry: 'Retirement-க்கும் ஒரு sip தான் மிஞ்சும்.',
         cap: 'இந்த தடவ sip பெருசு, plate சின்னது.',
       },

@@ -180,3 +180,9 @@ test('a card bill or a loan paid in an app is a debt, whatever shop is on the ca
   const real = await readStatement(made.phonepe([line('Paid to Amazon', 1), line('Paid to Swiggy', 2)].map((r) => ({ ...r, via: 'Paid by HDFC Bank RuPay Credit Card 1234' }))));
   assert.deepEqual(real.rows.map((r) => shopOf(r.payee).shop).sort(), ['Amazon', 'Swiggy']);
 });
+
+test('a refund printed on a bank statement is known as one', async () => {
+  let balance = 900000;
+  const list = [['UPI/DR/430000000001/Myntra/YESB/Pay', 'out'], ['UPI/CR/430000000002/Myntra/YESB/REFUND', 'in']].map(([line, dir], i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', says: ['WDL TFR', line], amount: 100000, dir, balance: (balance += dir === 'in' ? 100000 : -100000) }));
+  assert.deepEqual((await readStatement(made.mixed(list, 'sbi'))).rows.map((r) => r.payee), ['Myntra', 'Refund Myntra']);
+});

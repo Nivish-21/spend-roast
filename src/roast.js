@@ -8,9 +8,12 @@ import { lastFullMonth } from './month.js';
 const TRIES = 3;
 const LEADS = 5; // how many of the strongest facts are in the draw
 
+// A joke about a SIP is only for someone whose statement says SIP.
+const canFill = (idea, slots) => [...Object.values(idea).join(' ').matchAll(/\{(\w+)\}/g)].every(([, k]) => k in slots);
+
 /** Every joke this month can carry, strongest facts first. */
 export function choices(facts, language) {
-  return facts.flatMap((f) => (IDEAS[language][f.id] ?? []).map((idea, k) => ({ id: `${f.id}-${k}`, fact: f, idea })));
+  return facts.flatMap((f) => (IDEAS[language][f.id] ?? []).map((idea, k) => ({ id: `${f.id}-${k}`, fact: f, idea })).filter(({ idea }) => canFill(idea, f.slots)));
 }
 
 function draw(facts, language, seen, random) {

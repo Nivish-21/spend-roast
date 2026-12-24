@@ -73,3 +73,20 @@ test('a person is a person: names, initials and surnames never read as a shop', 
   assert.deepEqual(wrong, []);
   for (const n of ['PVR', 'PVR Cinemas', 'PVR INOX', 'Ola Cabs', 'OLA', 'Uber', 'Swiggy']) assert.ok(FUN.has(shopOf(n).cat), n);
 });
+
+test('a word with a second meaning does not make a treat', () => {
+  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'SBI SIP']) assert.equal(shopOf(n).cat, 'saving', n);
+});
+
+test('money that came back was not spent', () => {
+  const bought = Array.from({ length: 8 }, (_, i) => row(day(i + 1), 'Myntra', 1000 + i));
+  const costs = (more) => findFacts([...bought, ...more]).find((f) => f.id === 'shopping')?.numbers.map((x) => x.value);
+  assert.deepEqual(costs([]), [8, 8028]);
+  assert.deepEqual(costs([row(day(20), 'Refund Myntra', 1007, null, 'in'), row(day(21), 'Myntra', 1000, null, 'in')]), [6, 6021]);
+  assert.equal(costs([row(day(20), 'Refund Myntra', 333, null, 'in')]), undefined);
+});
+
+test('one investment is called one investment, never all that was saved', () => {
+  assert.ok(findFacts(rows).every((f) => !/saved/i.test(f.say.join(' '))));
+});
