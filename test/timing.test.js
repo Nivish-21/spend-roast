@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pauses, timeWords, weight, figure } from '../public/timing.js';
+import { around } from '../public/picture.js';
 
 const RATE = 8000;
 /** A made-up voice: [[seconds, loud or not], ...]. */
@@ -39,4 +40,11 @@ test('the figure the room turns into is the biggest sum, then the hour, then the
   assert.equal(late.from, late.words[0][2].from);
   assert.ok(late.to <= late.words[0][4].from && late.to >= late.words[0][3].to);
   assert.equal(figure(['कुछ नहीं।'], timeWords(['कुछ नहीं।'], { start: 0, end: 2, found: [] })), null);
+});
+
+test('the picture reads in the order the voice speaks, with the figure once', () => {
+  assert.deepEqual(around(['₹16,331 का खाना।', 'x'], '₹16,331'), [[], ['का खाना।', 'x']]);
+  assert.deepEqual(around(['சாப்பாடு ₹16,331.', 'x'], '₹16,331'), [['சாப்பாடு'], ['x']]);
+  assert.deepEqual(around(['₹14 cashback कमाया।', '₹49,346 उड़ाए।', 'x'], '₹49,346'), [['₹14 cashback कमाया।'], ['उड़ाए।', 'x']]);
+  assert.deepEqual(around(['कुछ नहीं।'], null), [[], ['कुछ नहीं।']]);
 });

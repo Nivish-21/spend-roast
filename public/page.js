@@ -150,10 +150,11 @@ function finish() {
   const { roast, who, language } = now;
   put('end', 'end');
   const name = who ? nameOf(who) : null;
-  $('end-say').textContent = roast.cap;
+  // The figure stands below in full, so what is left of the line is its last blow.
+  $('end-say').textContent = roast.cap.replace(/^[^।]*?₹[^।.]*[।.]\s+/, '');
   $('end-say').lang = LANG[language];
   $('end-cap').textContent = rs(roast.limit);
-  $('end-sum').textContent = `Half of the ${rs(roast.spent)} that went on ${roast.habit} in ${monthOf(roast.month)}, rounded down. Stick to it and ${rs(roast.saves)} stays with ${name ?? 'you'}.`;
+  $('end-sum').textContent = `${name ? `${name}'s` : 'Your'} cap on ${roast.habit} for ${nextMonth(roast.month)}: half of the ${rs(roast.spent)} it cost in ${monthOf(roast.month)}, rounded down. That keeps ${rs(roast.saves)}.`;
   buttons('end-acts', name
     ? [['Roast my statement', bring], [`Another one for ${name}`, () => start()]]
     : [[isLocked() ? 'Cap locked' : 'Lock this cap', lock], ['Roast me again', () => start()]]);
@@ -190,7 +191,7 @@ function showRows(r, all = false) {
     }
     return tr;
   }));
-  $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}, ${rs(r.rows.reduce((t, x) => t + x.amount, 0) / 100)} together.`;
+  $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}${main.length ? '' : `, ${rs(r.rows.reduce((t, x) => t + x.amount, 0) / 100)} together`}.`;
   $('more').hidden = some.length === r.rows.length;
   $('more').textContent = `Show all ${r.rows.length}`;
   const gaps = [];

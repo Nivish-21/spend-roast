@@ -32,11 +32,11 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .langs button[aria-pressed='true'] { color: var(--light); font-weight: 700; border-bottom-color: var(--card); }
 
 /* The card. It never leaves; only what is on it changes. */
-.card { position: relative; background: var(--card); color: var(--room); height: clamp(224px, 41svh, 380px); display: grid; overflow: hidden; }
-body:not([data-at='door']) .card { height: clamp(320px, 56svh, 480px); }
+.card { position: relative; background: var(--card); color: var(--room); min-height: clamp(224px, 38svh, 380px); display: grid; overflow: hidden; }
+body:not([data-at='door']) .card { height: clamp(320px, 56svh, 480px); min-height: 0; }
 .face { grid-area: 1 / 1; min-width: 0; min-height: 0; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
-#door { justify-content: space-between; gap: 12px; }
-h1 { font-size: clamp(38px, 12.4vw, 60px); font-weight: 900; font-stretch: 72%; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
+#door { justify-content: space-between; gap: 14px; }
+h1 { font-size: clamp(34px, 11vw, 60px); font-weight: 900; font-stretch: 72%; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
 #door p { font-size: 15px; line-height: 1.35; font-weight: 500; max-width: 46ch; }
 
 /* One line of the roast at a time. Each word waits for the voice, so nobody reads the punchline early. */
@@ -50,7 +50,7 @@ h1 { font-size: clamp(38px, 12.4vw, 60px); font-weight: 900; font-stretch: 72%; 
 
 /* The yearly line is said with the lights out. */
 .card.out { background: var(--room); color: var(--light); }
-.card.out .face { padding-inline: 0; }
+.card.out #line { padding-inline: 0; }
 .card.out .money { color: var(--sting); }
 
 /* The moment: the room becomes the number. */
@@ -84,7 +84,7 @@ h1 { font-size: clamp(38px, 12.4vw, 60px); font-weight: 900; font-stretch: 72%; 
 
 .choose { padding-top: 6px; }
 .choose ul { list-style: none; padding: 0; }
-.choose li button { width: 100%; min-height: 50px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; text-align: left; border-bottom: 1px solid var(--rule); }
+.choose li button { width: 100%; min-height: 50px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; align-content: center; text-align: left; border-bottom: 1px solid var(--rule); }
 .choose li b { font-size: 21px; font-weight: 800; font-stretch: 86%; min-width: 72px; }
 .choose li span { color: var(--quiet); font-size: 15px; }
 .choose li svg { width: 14px; height: 16px; fill: var(--light); align-self: center; }
@@ -126,9 +126,9 @@ body:not([data-at='door']) .choose { display: none; }
 @media (min-width: 700px) {
   :root { --edge: 32px; }
   .bar { height: 64px; }
-  .card { height: clamp(300px, 46svh, 440px); }
-  .face { padding: 36px; }
-  h1 { font-size: clamp(64px, 9.6vw, 112px); }
+  .face, #line { padding: 36px; }
+  h1 { font-size: clamp(56px, 7.4vw, 96px); }
+  #door { gap: 28px; }
   #door p { font-size: 18px; }
   .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; padding-top: 18px; align-items: start; }
   .choose ul { grid-row: span 2; }

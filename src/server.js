@@ -25,7 +25,7 @@ export const SAY = {
   'not-pdf': 'That is not a PDF. Download the statement from your bank or UPI app as a PDF and drop that in.',
   'too-big': 'That file is too big to read here. One month is all this needs.',
   'too-many-pages': 'That is a very long statement. Download just last month and try again.',
-  'needs-password': 'This one is locked. Type the password your bank gave you. It is used once and forgotten.',
+  'needs-password': 'This one is locked. Type the password your bank gave you. It only opens this file and is never saved.',
   'wrong-password': 'That password did not open it. Banks often use your name and date of birth, or your customer ID.',
   broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
   'too-slow': 'This one took too long to read. Download just last month and try again.',
