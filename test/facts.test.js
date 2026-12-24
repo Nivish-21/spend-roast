@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readCsv } from '../src/csv.js';
 import { findFacts, findCap, tag, FUN } from '../src/facts.js';
-import { shopOf } from '../src/shops.js';
+import { shopOf, SHOP_NAMES } from '../src/shops.js';
 
 const rows = readCsv(fs.readFileSync(new URL('../samples/kabir.csv', import.meta.url), 'utf8'));
 const row = (date, payee, rupees, time = null, dir = 'out') => ({ date, time, payee, amount: rupees * 100, dir });
@@ -74,7 +74,7 @@ test('a person is a person: names, initials and surnames never read as a shop', 
 });
 
 test('a word with a second meaning does not make a treat', () => {
-  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Kfc Kumar', 'District Registrar Office', 'District Movie Ticket', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', 'BigBasket', 'The Little Gym', 'Rahul Fitness Trainer', 'Fitness Equipment Store', 'Gym Wear Shop', 'INOX Steel Traders', 'Bakery Equipments', 'Coffee House Interiors']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Bhavani Technologies', 'Kalyani Technologies', 'Adani Technologies', 'District by Zomato', 'ZOMATODINING', 'ZOMATOPAY', 'Zomato Feeding India', 'Green Apple Services', 'Bigtree Furniture', 'Third Wave Hair Salon', 'Amazon Recharges', 'Amazon Utilities', 'Uber Kumar', 'Ravi Swiggy Delivery Boy', 'Cult Ideas Printing', 'Spotify Interiors', 'Kfc Kumar', 'District Registrar Office', 'District Movie Ticket', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', 'BigBasket', 'The Little Gym', 'Rahul Fitness Trainer', 'Fitness Equipment Store', 'Gym Wear Shop', 'INOX Steel Traders', 'Bakery Equipments', 'Coffee House Interiors']) assert.ok(!FUN.has(shopOf(n).cat), n);
   for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'Groww SIP', 'PPF deposit']) assert.equal(shopOf(n).cat, 'saving', n);
 });
 
@@ -98,4 +98,10 @@ test('lunch at a dhaba is not ordering in', () => {
   assert.deepEqual(findFacts(month), []);
   const kfc = findFacts(Array.from({ length: 9 }, (_, i) => row(day(i + 1), 'KFC', 400)));
   assert.deepEqual(kfc.map((x) => x.id), ['regular']);
+});
+
+test('the names companies print for themselves are still known', () => {
+  const real = { 'BUNDL TECHNOLOGIES PRIVATE LIMITED': 'Swiggy', 'SWIGGY LIMITED': 'Swiggy', swiggy8: 'Swiggy', 'ZOMATO LTD': 'Zomato', 'Zomato Online Order': 'Zomato', 'ETERNAL LIMITED': 'Zomato', 'Myntra Designs Pvt Ltd': 'Myntra', 'AMAZON SELLER SERVICES': 'Amazon', 'Amazon India': 'Amazon', 'Flipkart Internet Pvt Ltd': 'Flipkart', 'UBER INDIA SYSTEMS PVT LTD': 'Uber', 'ANI TECHNOLOGIES PVT LTD': 'Ola', 'ROPPEN TRANSPORTATION SERVICES': 'Rapido', 'Netflix.com': 'Netflix', 'NETFLIX ENTERTAINMENT SERVICES INDIA LLP': 'Netflix', 'Spotify India': 'Spotify', 'Cult.fit membership': 'Cult', 'Blinkit': 'Blinkit', 'Zepto Marketplace Private Limited': 'Zepto', 'PVR INOX LTD': 'PVR' };
+  for (const { shop } of SHOP_NAMES) assert.equal(shopOf(shop).shop, shop, shop);
+  for (const [n, shop] of Object.entries(real)) assert.equal(shopOf(n).shop, shop, n);
 });

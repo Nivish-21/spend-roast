@@ -20,33 +20,33 @@ const PROTECTED = [
 
 const SHOPS = [
   [null, 'other', /dine ?out|zomato (pay|dining|district)/i], // a table booked, not food ordered in
-  ["Domino's", 'dining', /domino'?s|jubilant food/i],
+  ["Domino's", 'dining', /domino'?s( pizza)?|jubilant food ?works?/i],
   ['KFC', 'dining', /^kfc$|\bkfc (india|restaurants?|outlet|store)\b/i],
   ["McDonald's", 'dining', /mc ?donald'?s/i],
   ['Burger King', 'dining', /burger king/i],
   ['Pizza Hut', 'dining', /pizza hut/i],
   ['Barbeque Nation', 'dining', /barbeque nation/i],
-  ['Swiggy Instamart', 'quick', /instamart/i],
-  ['Swiggy', 'food', /swiggy|bundl tech/i],
-  ['Zomato', 'food', /zomato|eternal ltd/i],
+  ['Swiggy Instamart', 'quick', /(swiggy ?)?instamart/i],
+  ['Swiggy', 'food', /swiggy|bundl tech\w*/i],
+  ['Zomato', 'food', /zomato|eternal(?= ltd| limited)/i],
   ['EatClub', 'food', /eatclub|box8/i],
   ['Blinkit', 'quick', /blinkit|grofers/i],
   ['Zepto', 'quick', /zepto|kiranakart/i],
   ['BigBasket', 'groceries', /big ?basket/i],
   ['Uber', 'cab', /\buber\b/i],
-  ['Ola', 'cab', /^ola$|\bola ?cabs?\b|ani tech/i],
+  ['Ola', 'cab', /^ola$|\bola ?cabs?\b|\bani tech\w*/i],
   ['Rapido', 'cab', /rapido|roppen/i],
   ['Namma Yatri', 'cab', /namma yatri/i],
   ['Netflix', 'sub', /netflix/i],
-  ['Prime Video', 'sub', /prime ?video|amazon ?prime/i],
-  ['JioHotstar', 'sub', /hotstar/i],
+  ['Prime Video', 'sub', /(amazon ?)?prime ?video|amazon ?prime/i],
+  ['JioHotstar', 'sub', /(jio|disney)?[ +]*hotstar/i],
   ['Spotify', 'sub', /spotify/i],
-  ['YouTube Premium', 'sub', /you ?tube/i],
+  ['YouTube Premium', 'sub', /(google ?)?you ?tube/i],
   ['SonyLIV', 'sub', /sony ?liv/i],
   ['ZEE5', 'sub', /\bzee5\b/i],
-  ['Apple Services', 'sub', /apple (services|media|\.com)|itunes/i],
-  ['ChatGPT', 'sub', /openai|chatgpt/i],
-  ['Cult', 'gym', /cult ?\.?fit|curefit/i],
+  ['Apple Services', 'sub', /apple (services|media)|apple\.com( ?\/? ?bill)?|itunes/i],
+  ['ChatGPT', 'sub', /(openai\W*)?chatgpt|openai/i],
+  ['Cult', 'gym', /^cult$|cult ?\.?fit|cure ?\.?fit/i],
   ["Gold's Gym", 'gym', /\bgold'?s? gym\b/i],
   ['Anytime Fitness', 'gym', /anytime fitness/i],
   ['Snap Fitness', 'gym', /snap fitness/i],
@@ -57,8 +57,8 @@ const SHOPS = [
   ['Meesho', 'shopping', /meesho/i],
   ['Ajio', 'shopping', /\bajio\b/i],
   ['Nykaa', 'shopping', /nykaa/i],
-  ['Starbucks', 'cafe', /starbucks/i],
-  ['Third Wave Coffee', 'cafe', /third wave/i],
+  ['Starbucks', 'cafe', /(tata )?starbucks( coffee)?/i],
+  ['Third Wave Coffee', 'cafe', /third wave( coffee)?( roasters)?/i],
   ['Chaayos', 'cafe', /chaayos/i],
   ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
   ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox (cinemas?|leisure|movies)\b/i],
@@ -72,6 +72,11 @@ const BUSINESS = [
   ['cafe', /\b(tea|chai|coffee|juice) ?(stall|shop|point|house|corner|cart|kadai|centre|center)$|\b(bakery|sweets|ice ?creams?)$/i],
   ['outing', /\b(taproom|brewery|brewpub|microbrewery|cinemas?)$/i],
 ];
+
+// A brand's name inside a longer name is often somebody else: Green Apple Services, District by Zomato, Bhavani
+// Technologies. So nothing may be left over beside the brand but the words companies add to themselves.
+const COMPANY = new Set('india indian pvt private ltd limited llp inc co corp company technologies technology tech services service solutions systems internet online retail seller sellers marketplace designs design entertainment media digital foods food order orders store stores app com in www http https net fit membership subscription premium plus monthly renewal autopay mandate payment payments transportation trip trips ride rides cabs bv b v singapore pte upi bangalore bengaluru mumbai delhi gurgaon gurugram noida chennai hyderabad pune the by from to for'.split(' '));
+const onlyCompanyWords = (rest) => (rest.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => COMPANY.has(w));
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
 
@@ -92,7 +97,8 @@ export function shopOf(payee, dir = 'out') {
     return { shop: null, cat: 'income' };
   }
   if (/\bself\b/i.test(text)) return { shop: null, cat: 'self' };
-  for (const [shop, cat, re] of SHOPS) if (re.test(text)) return { shop: shop || null, cat };
+  const found = SHOPS.find(([, , re]) => re.test(text));
+  if (found) return !found[0] || onlyCompanyWords(text.replace(found[2], ' ')) ? { shop: found[0] || null, cat: found[1] } : { shop: null, cat: 'other' };
   if (/\d{5,}/.test(text)) return { shop: null, cat: 'person' }; // an account or a reference number is not a shop's name
   for (const [cat, re] of BUSINESS) if (re.test(text)) return { shop: titleCase(text), cat };
   return { shop: null, cat: 'person' };

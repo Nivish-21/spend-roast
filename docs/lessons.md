@@ -15,3 +15,4 @@
 - Off-limits checks run first, always. Putting investments ahead of them let a loan and school fees through.
 - Test data that is too tidy hides faults: a made-up bank code passed where HDFC and SBI codes failed. The refund test now uses the real code shapes.
 - A missing shop name was read aloud as "null". Broken assumption: every fact has a name. A fact with a hole now throws, and the last check refuses the word. Guarded by the test that runs every shop through every joke.
+- A brand's name inside a longer name is often somebody else (Bhavani Technologies held Ola's "ani tech"). A brand now counts only when the rest of the payee is company words. Guarded by the company names test and the list of near misses in test/facts.test.js.

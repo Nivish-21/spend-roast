@@ -54,7 +54,7 @@ export function findFacts(rawRows) {
   // shops: the names a roast may say. A total that spans shops names none, or "₹16,331 at one of them" gets through.
   const add = (id, sting, say, numbers, proof, extra = {}) => {
     // A name or a figure that is missing must stop the tests, not be read aloud as "null".
-    if (/null|undefined|NaN/.test(JSON.stringify([say, extra.slots])) || !extra.slots) throw new Error(`the ${id} fact has a hole in it`);
+    if (!extra.slots || Object.values(extra.slots).some((v) => v === null || v === undefined || Number.isNaN(v)) || [numbers.map((x) => x.value), extra.shops ?? []].flat().some((v) => v === null || v === undefined || Number.isNaN(v))) throw new Error(`the ${id} fact has a hole in it`);
     facts.push({ id, sting, say, numbers, shops: uniq(proof.map((r) => r.shop).filter(Boolean)), days: [], proof: proof.map((r) => r.i), ...extra });
   };
 

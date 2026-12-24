@@ -72,13 +72,13 @@ test('an idea that cannot be used is passed over, and its name is all that is lo
 });
 
 test('ten days at every shop on the list, and at places with no name: every joke is whole', async () => {
-  const places = [...SHOP_NAMES.map((s) => s.shop), 'Swiggy Dineout', 'Zomato Dining', 'Zomato Pay', 'Anna Tea Stall'];
+  const places = [...SHOP_NAMES.map((s) => s.shop), 'Swiggy Dineout', 'Zomato Dining', 'Zomato Pay', 'Anna Tea Stall', 'Punnullil Bakery'];
   for (const shop of places) {
     const rows = Array.from({ length: 20 }, (_, i) => ({ date: `2026-11-${String((i % 10) + 1).padStart(2, '0')}`, time: '01:15', payee: shop, amount: 25000 + i * 100, dir: 'out' }));
     for (const language of ['hinglish', 'tamil']) for (const c of choices(findFacts(rows), language)) {
       const seen = choices(findFacts(rows), language).map((x) => x.id).filter((id) => id !== c.id);
       const got = await roast(rows, language, { seen, write: broken, onFault: loud });
-      if (got) assert.doesNotMatch([...got.lines, got.worry, got.cap].join(' '), /null|undefined|NaN|[{}]/, shop);
+      if (got) assert.doesNotMatch([...got.lines, got.worry, got.cap].join(' '), /\bnull\b|undefined|NaN|[{}]/, shop);
     }
   }
 });
