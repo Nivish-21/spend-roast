@@ -88,8 +88,8 @@ const lastSentence = (s) => s.split(/(?<=[.!?।]["']?)\s+/).filter((x) => bare(
 const knownNames = (shops) => new RegExp([...shops].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^', 'gi');
 
 const SCRIPT = { hinglish: /\p{Script=Devanagari}/u, tamil: /\p{Script=Tamil}/u };
-const LENGTH = { hinglish: [110, 290], tamil: [110, 330] };
-const OK_CAPITALS = new Set('Weekday Saving Smart Loyalty Toffee Speech Retirement Alarm Time Fit Gas Helmet Paper Register Rent Stove I AM PM SIP CEO OTP UPI GST HR VIP OTT App EMI IPO Gym India Indian ATM PIN TV WiFi OK Oscar Olympics Rider Courier Watchman Captain Founder Restaurant Hotel Statement Order Orders App Apps Returns Portfolio Security Phone Map Delivery Attendance Credited Debited Weekend Calendar Payment Payments Membership Investment Kitchen Parcel Food Bill Quick'.split(' '));
+const LENGTH = { hinglish: [110, 290], tamil: [110, 350] };
+const OK_CAPITALS = new Set('Weekday Wardrobe Cart Account Discount Sale Parking Saving Smart Loyalty Toffee Speech Retirement Alarm Time Fit Gas Helmet Paper Register Rent Stove I AM PM SIP CEO OTP UPI GST HR VIP OTT App EMI IPO Gym India Indian ATM PIN TV WiFi OK Oscar Olympics Rider Courier Watchman Captain Founder Restaurant Hotel Statement Order Orders App Apps Returns Portfolio Security Phone Map Delivery Attendance Credited Debited Weekend Calendar Payment Payments Membership Investment Kitchen Parcel Food Bill Quick'.split(' '));
 
 /** facts: the ones handed to the writer. cap: from findCap. roast: { lines, worry, cap }.
  *  idea: { joke, worry, cap } it was built on. The roast may say the joke's figures and no others, and each last

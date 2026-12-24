@@ -41,6 +41,12 @@ export function findFacts(rawRows) {
     add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops: [], slots: { orders: food.length } });
   }
 
+  const bought = of('shopping');
+  if (bought.length >= 6) {
+    add('shopping', 8, [`Placed ${bought.length} online shopping orders.`, `Online shopping cost ${inr(sum(bought))}.`],
+      [n(bought.length, 'orders'), n(rupees(sum(bought)), 'rupees')], bought, { shops: [], slots: { orders: bought.length, total: inr(sum(bought)) } });
+  }
+
   // Only rows that print a time can prove a late night. A bank PDF has none, so it can never claim one.
   const late = ordered.filter((r) => r.time && hourOf(r) >= LATE_FROM && hourOf(r) < LATE_TO);
   if (late.length >= 4) {

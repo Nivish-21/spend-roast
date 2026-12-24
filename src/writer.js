@@ -13,14 +13,14 @@ Never use "டா", "டி" or any word that guesses whether they are a man or 
 // About other invented people and other shops, so nothing here can be copied into a real answer without failing the check.
 const EXAMPLES = {
   hinglish: [
-    ['Facts: Ordered from Myntra 21 times.',
-      { plan: 'A courier so used to returns that he asks before leaving.', lines: ['Myntra से 21 orders.', 'Courier वाला अब bell नहीं बजाता।', 'सीधा पूछता है, "रखना है, या आज भी सिर्फ़ try करना है?"'] }],
+    ['Facts: 14 payments for parking.',
+      { plan: 'A car that stands more than it moves; the last word is room.', lines: ['Parking के 14 payments.', 'गाड़ी चली कम, खड़ी ज़्यादा रही।', 'ये car नहीं है। ये किराए का कमरा है।'] }],
     ['Facts: 11 Zepto orders under ₹50.',
       { plan: 'Someone ordering tiny things only to have a visitor.', lines: ['₹50 से कम के 11 orders.', 'सामान तो बहाना था।', 'तुझे बस ये देखना था कि कोई तेरे लिए आता है या नहीं।'] }],
   ],
   tamil: [
-    ['Facts: Ordered from Myntra 21 times.',
-      { plan: 'A courier so used to returns that he asks before leaving.', lines: ['Myntra-ல 21 orders.', 'Courier-காரர் இப்பல்லாம் bell அடிக்கிறதே இல்ல.', '"வச்சுக்கப் போறியா, இல்ல இன்னைக்கும் சும்மா try தானா?"-ன்னு தான் கேக்குறாரு.'] }],
+    ['Facts: 14 payments for parking.',
+      { plan: 'A car that stands more than it moves; the last word is room.', lines: ['Parking-க்கு 14 payments.', 'வண்டி ஓடினத விட நின்னது தான் அதிகம்.', 'அது car இல்ல. வாடகைக்கு எடுத்த room.'] }],
     ['Facts: 11 Zepto orders under ₹50.',
       { plan: 'Someone ordering tiny things only to have a visitor.', lines: ['₹50-க்கும் கம்மியா 11 orders.', 'பொருள் எல்லாம் சும்மா சாக்கு.', 'உனக்காக யாராவது வர்றாங்களான்னு பாக்கணும், அவ்ளோதான்.'] }],
   ],
@@ -60,7 +60,7 @@ const figures = (s) => s.match(/\d[\d,:]*\d|\d/g) ?? [];
 const needed = (fact, joke) => fact.say.filter((s) => figures(s).some((x) => figures(joke).includes(x)));
 
 // An idea names its own figure, so "people leave that much as a tip" can only be about the right one.
-const fill = (idea, slots) => idea.replace(/\{(\w+)\}/g, (_, k) => slots[k]);
+export const fill = (idea, slots) => idea.replace(/\{(\w+)\}/g, (_, k) => slots[k]);
 
 const schema = {
   type: 'object', additionalProperties: false, required: ['plan', 'lines'],

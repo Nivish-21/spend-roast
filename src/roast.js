@@ -1,0 +1,45 @@
+// A month of rows in, one roast out. The model gets a few tries; if none passes the check, the idea itself, filled
+// with this person's own figures, is said as it stands. So there is always a roast, and it is always true.
+import { findFacts, findCap, tag } from './facts.js';
+import { IDEAS, draft, close, fill } from './writer.js';
+import { check } from './check.js';
+
+const TRIES = 3;
+const LEADS = 5; // how many of the strongest facts are in the draw
+
+/** Every joke this month can carry, strongest facts first. */
+export function choices(facts, language) {
+  return facts.flatMap((f) => (IDEAS[language][f.id] ?? []).map((idea, k) => ({ id: `${f.id}-${k}`, fact: f, idea })));
+}
+
+function draw(facts, language, seen, random) {
+  const all = choices(facts.slice(0, LEADS), language);
+  const fresh = all.filter((c) => !seen.includes(c.id));
+  const rest = choices(facts, language).filter((c) => !seen.includes(c.id));
+  const from = fresh.length ? fresh : rest.length ? rest : all;
+  return from[Math.floor(random() * from.length)];
+}
+
+function asWritten(fact, idea, cap, language) {
+  const its = Object.fromEntries(['joke', 'worry', 'cap'].map((k) => [k, fill(idea[k], fact.slots)]));
+  const lines = its.joke.split(/(?<=[.!?।]["']?)\s+/);
+  return { lines, ...close(cap, language, its), idea: its };
+}
+
+/** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
+export async function roast(rows, language, { seen = [], random = Math.random, write = draft } = {}) {
+  const facts = findFacts(rows);
+  const cap = findCap(rows);
+  if (!facts.length || !cap) return null;
+  const { id, fact, idea } = draw(facts, language, seen, random);
+  const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, amount }) => ({ date, time, payee, amount }));
+  const more = { id, rows: proof, spent: cap.spent, limit: cap.cap, habit: cap.name };
+  // Asked together, so one slow or wrong answer does not hold up the other two.
+  const got = await Promise.allSettled(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })));
+  const good = got.map((g) => g.value).find((d) => d && !d.why.length);
+  if (good) return { ...more, lines: good.lines, worry: good.worry, cap: good.cap, by: 'sarvam-105b' };
+  const plain = asWritten(fact, idea, cap, language);
+  const why = check(plain, [fact], cap, language, plain.idea);
+  if (why.length) throw new Error(`an idea of ours fails our own check: ${id} ${language}: ${why.join('; ')}`);
+  return { ...more, lines: plain.lines, worry: plain.worry, cap: plain.cap, by: 'idea' };
+}

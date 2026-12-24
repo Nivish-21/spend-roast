@@ -5,6 +5,18 @@
 // Each is { joke, worry, cap }: the picture, how the yearly line can end in it, and how the cap can call back to it.
 export const IDEAS = {
   hinglish: {
+    shopping: [
+      {
+        joke: '{orders} online orders. Courier वाला अब bell नहीं बजाता। सीधा तेरा नाम पुकारता है।',
+        worry: 'अलमारी भर गई, dialogue वही: "पहनने को कुछ है ही नहीं।"',
+        cap: 'इस बार अलमारी खोल, phone नहीं।',
+      },
+      {
+        joke: '{total} की online shopping. Cart कभी खाली नहीं होता। Account हो जाता है।',
+        worry: 'Discount में इतना बचाया, कि कुछ बचा ही नहीं।',
+        cap: 'Sale ख़त्म हो जाएगी। होने दे।',
+      },
+    ],
     late: [
       {
         joke: '{clock}. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ {shop} करता है: "your order is on the way".',
@@ -201,6 +213,18 @@ export const IDEAS = {
     ],
   },
   tamil: {
+    shopping: [
+      {
+        joke: '{orders} online orders. Courier-காரர் இப்பல்லாம் bell அடிக்கிறதில்ல. நேரா உன் பேர சொல்லிக் கூப்பிடுறாரு.',
+        worry: 'Wardrobe full. ஆனா dialogue மட்டும் "போட ஒண்ணுமே இல்ல."',
+        cap: 'இந்த தடவ wardrobe-அ திற, phone-அ இல்ல.',
+      },
+      {
+        joke: '{total} online shopping. Cart எப்பவும் காலி ஆகுறதில்ல. Account தான் ஆகுது.',
+        worry: 'Discount-ல அவ்ளோ save பண்ணி, save மட்டும் ஆகல.',
+        cap: 'Sale முடிஞ்சிடும். முடியட்டும்.',
+      },
+    ],
     late: [
       {
         joke: '{clock}. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. {shop} மட்டும் தான் பண்ணும்: "your order is on the way".',

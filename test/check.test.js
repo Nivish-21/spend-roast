@@ -52,11 +52,12 @@ test('a cap line that says another figure is refused', () => {
 });
 
 test('both languages have the same ideas, and every slot can be filled', () => {
+  const divya = readCsv(fs.readFileSync(new URL('../samples/divya.csv', import.meta.url), 'utf8'));
+  const found = { ...Object.fromEntries(findFacts(divya).map((f) => [f.id, f])), ...facts };
   for (const [id, list] of Object.entries(IDEAS.hinglish)) {
-    assert.ok(facts[id], id);
     for (const language of ['hinglish', 'tamil']) {
       for (const idea of IDEAS[language][id]) {
-        for (const [, slot] of Object.values(idea).join(' ').matchAll(/\{(\w+)\}/g)) assert.ok(slot in facts[id].slots, `${language} ${id} {${slot}}`);
+        for (const [, slot] of Object.values(idea).join(' ').matchAll(/\{(\w+)\}/g)) assert.ok(slot in found[id].slots, `${language} ${id} {${slot}}`);
       }
     }
     assert.ok(list.length && IDEAS.tamil[id]?.length, id);
