@@ -94,11 +94,11 @@ export function figure(lines, words) {
   const worth = (w) => (w.n[0] === '₹' ? 1e6 + Number(w.n.replace(/\D/g, '')) : w.n.includes(':') ? 1e6 : 0);
   const pick = all.reduce((a, b) => (worth(b) > worth(a) ? b : a), all[0]);
   if (!pick) return null;
-  // An hour takes its AM with it, and a count its noun ("6 orders"), when that is all the sentence says. A bare 6 means nothing.
+  // An hour takes its AM with it, and a count its noun ("6 orders"), when the sentence ends there. A bare 6 means nothing.
   const rest = words[pick.l].slice(pick.k + 1);
   const half = /^[ap]m/i.test(rest[0]?.word ?? '');
   const stop = rest.findIndex((w) => /[.!?।]$/.test(w.word));
-  const more = half ? 1 : !worth(pick) && pick.k === 0 && stop >= 0 && stop < 3 ? stop + 1 : 0;
+  const more = half ? 1 : !worth(pick) && stop >= 0 && stop < 3 ? stop + 1 : 0;
   const last = more ? rest[more - 1] : pick;
   const next = rest[more] ?? words[pick.l + 1]?.[0];
   const text = [pick.n, ...rest.slice(0, more).map((w) => (half ? w.word.slice(0, 2) : w.word.replace(/[.!?।]+$/, '')))].join(' ');

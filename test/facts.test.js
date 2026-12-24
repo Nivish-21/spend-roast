@@ -128,3 +128,8 @@ test('a ticket, a rented server and wallet money are not shopping or food', () =
 test('EatClub is found in a payment app that lost its spaces', () => {
   for (const n of ['EatClub', 'Eat Club', 'EATCLUB BRANDS PVT LTD', 'Box8']) assert.equal(shopOf(n).shop, 'EatClub', n);
 });
+
+test('a company name cut short or glued by a bank is still that company, and a person is still a person', () => {
+  for (const [n, shop] of Object.entries({ 'Zomato L': 'Zomato', 'ZOMATO LIMI': 'Zomato', 'SWIGGY LIMI': 'Swiggy', 'Swiggy Pr': 'Swiggy', 'Blinkit CommercePvt Ltd': 'Blinkit', 'Myntra Designs PrivateLimited': 'Myntra', 'UBER INDIA SYST': 'Uber' })) assert.equal(shopOf(n).shop, shop, n);
+  for (const n of ['Uber K', 'Uber Kumar', 'Swiggy Suresh', 'Zomato Lakshmi', 'L Zomato Kumar', 'Amazon P', 'Flipkart P', 'Zomato Pay', 'Netflix Raj', 'Bhavani Tech', 'Zomato Dist', 'Swiggy Din']) assert.ok(!FUN.has(shopOf(n).cat), n);
+});

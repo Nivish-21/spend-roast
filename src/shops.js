@@ -78,7 +78,12 @@ const BUSINESS = [
 // Technologies. So nothing may be left over beside the brand but the words companies add to themselves.
 const COMPANY = new Set('india indian pvt private ltd limited llp inc co corp company technologies technology tech services service solutions systems internet online retail commerce fashion brands seller sellers marketplace designs design entertainment media digital foods food order orders store stores app com in www http https net fit membership subscription premium plus monthly renewal autopay mandate payment payments transportation trip trips ride rides cabs bv b v singapore pte upi bangalore bengaluru mumbai delhi gurgaon gurugram noida chennai hyderabad pune the by from to for'.split(' '));
 // "Nykaa E-Retail": the lone e is only a company's when retail or commerce follows it.
-const onlyCompanyWords = (rest) => (rest.toLowerCase().replace(/\be[ -]?(?=retail|commerce)/g, '').match(/[a-z]+/g) ?? []).every((w) => COMPANY.has(w));
+// Banks cut a long name short ("SWIGGY LIMI") and break it across lines ("CommercePvt"), so the last word may be the
+// start of one of these, and a word may be two company words in one piece.
+const CUT_SHORT = ['limited', 'private', 'technologies', 'services', 'marketplace', 'systems', 'seller'];
+const isCut = (w) => w === 'l' || (w.length > 1 && CUT_SHORT.some((c) => c.startsWith(w)));
+const isCompany = (w) => COMPANY.has(w) || [...w].some((_, i) => i >= 3 && w.length - i >= 3 && COMPANY.has(w.slice(0, i)) && isCompany(w.slice(i)));
+const onlyCompanyWords = (rest) => (rest.toLowerCase().replace(/\be[ -]?(?=retail|commerce)/g, '').match(/[a-z]+/g) ?? []).every((w, i, all) => isCompany(w) || (i === all.length - 1 && isCut(w)));
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
 

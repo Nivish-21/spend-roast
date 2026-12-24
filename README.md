@@ -22,7 +22,7 @@ Sarvam's **Document AI** read the statements of the three invented people off pi
 
 - The PDF is read in our server's memory and dropped when the answer is sent. It is not written to disk or to a log, and neither is its password.
 - Sarvam gets one or two facts, such as "Placed 34 food orders", and the finished roast to speak. It never gets the statement, a person's name, a salary or a balance. A test reads everything that is sent and checks this.
-- Pictures of statements would have to go to Sarvam whole. That path is built and switched off until it is settled how long Sarvam keeps them.
+- Pictures of statements would have to go to Sarvam whole. The server's half of that is written and switched off until it is settled how long Sarvam keeps them. The page has no way to choose a picture yet.
 
 ## What it will not claim
 

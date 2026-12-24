@@ -60,3 +60,12 @@ test('a real person\'s roast is never written to disk', async () => {
   assert.equal(String(await say('q', false)), 'mp3');
   assert.equal(files(), before);
 });
+
+test('after three failures in a row Sarvam is left alone, and the next call is refused at once and not counted', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new TypeError('network'); };
+  for (let i = 0; i < 3; i++) await assert.rejects(say(`f${i}`));
+  const [before, asked] = [spent(), calls];
+  await assert.rejects(say('g'), { status: 503 });
+  assert.deepEqual([spent(), calls], [before, asked]);
+});

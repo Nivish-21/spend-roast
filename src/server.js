@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
 import { roast as writeRoast } from './roast.js';
+import { lastFullMonth } from './month.js';
 import { left, parsePages } from './sarvam.js';
 import { rowsFromScan } from './scan.js';
 import { PEOPLE, recorded } from './people.js';
@@ -122,13 +123,13 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     res.end();
   }
 
-  async function speakTo(res, roast, language, keep, notes = {}) {
+  /** A real person's roast. The answer has already begun, with how many payments were read. */
+  async function speakTo(res, roast, language, notes) {
     const speaker = anyVoice(language);
-    start(res);
     send(res, { type: 'roast', recorded: false, speaker, ...roast, ...notes });
     if (notes.unpaid) send(res, silent);
     else if (!res.destroyed) { // nobody is left to hear it: do not pay for it
-      const sound = await voice(roast, language, speaker, keep).catch((e) => note('voice', e));
+      const sound = await voice(roast, language, speaker, false).catch((e) => note('voice', e));
       send(res, sound ? aloud(sound) : silent);
     }
     res.end();
@@ -147,7 +148,15 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
       if (old) return play(res, old);
       throw new Told('slow', 429);
     }
-    return speakTo(res, await write(person.rows, language, { seen }), language, true);
+    // Nobody's words are waited for here, so a voice that fails is a reason to play a recorded roast, not a silent one.
+    const roast = await write(person.rows, language, { seen });
+    const speaker = anyVoice(language);
+    const sound = await voice(roast, language, speaker, true).catch((e) => note('voice', e));
+    if (!sound && old) return play(res, old);
+    start(res);
+    send(res, { type: 'roast', recorded: false, speaker, ...roast });
+    send(res, sound ? aloud(sound) : silent);
+    return res.end();
   }
 
   /** Only with a yes: this is the one thing a visitor gives us that leaves this server. The page has already covered what they hid. */
@@ -171,9 +180,11 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     const { rows, badPages, unread } = turn.value;
     // Out of money or out of turns, the roast is still theirs and still true: written from the joke book, not spoken.
     const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
+    start(res);
+    send(res, { type: 'read', payments: lastFullMonth(rows).length }); // at once: now they know it arrived
     const roast = await write(rows, language, { seen, ...(unpaid && { write: async () => null }) });
-    if (!roast) throw new Told('too-clean', 422);
-    return speakTo(res, roast, language, false, { badPages, unread, scanned: pictures.length > 0, ...(unpaid && { unpaid }) });
+    if (!roast) throw new Told('too-clean');
+    return speakTo(res, roast, language, { badPages, unread, scanned: pictures.length > 0, ...(unpaid && { unpaid }) });
   }
 
   async function answer(req, res) {
@@ -181,6 +192,8 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (url.pathname === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       const f = files.get(url.pathname);
+      // A person who mistyped the address gets the page, not a line of code.
+      if (!f && String(req.headers.accept).includes('text/html')) return res.writeHead(302, { ...HEADERS, location: '/' }).end();
       if (!f) throw new Told('nowhere', 404);
       const head = { ...HEADERS, 'content-type': f.type, 'cache-control': 'no-cache', etag: f.tag };
       if (req.headers['if-none-match'] === f.tag) return res.writeHead(304, head).end();
@@ -204,7 +217,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
       const known = Object.hasOwn(SAY, e?.code ?? '');
       if (!known) note(req.url.split('?')[0].slice(0, 40), e);
       const code = known ? e.code : 'lost';
-      if (res.headersSent) { if (!res.writableEnded) res.end(`${JSON.stringify({ type: 'voice', audio: null, say: SAY.quiet })}\n`); return; }
+      if (res.headersSent) { if (!res.writableEnded) res.end(`${JSON.stringify({ type: 'trouble', code, say: SAY[code] })}\n`); return; }
       // The rest of a refused upload is not worth reading, so the line is closed after the answer.
       res.writeHead(e?.status ?? (known ? 422 : 500), { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(!req.complete && { connection: 'close' }) });
       res.end(JSON.stringify({ code, say: SAY[code] }));

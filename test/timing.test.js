@@ -34,7 +34,8 @@ test('the figure the room turns into is the biggest sum, then the hour, then the
   assert.equal(of(['₹14 cashback कमाया।', '₹49,346 उड़ाए।']).text, '₹49,346');
   assert.equal(of(['Food ₹16,331-க்கு food.']).text, '₹16,331');
   assert.equal(of(['61 payments.', 'एक चुभी नहीं।']).text, '61 payments');
-  assert.equal(of(['Food-ல 34 orders.', 'x']).text, '34');
+  assert.equal(of(['Food-ல 34 orders.', 'x']).text, '34 orders');
+  assert.equal(of(['34 बार तूने उसी दुकान से मँगाया।', 'x']).text, '34');
   const late = of(['Swiggy से 3:07 AM का order।', 'कोई नहीं।']);
   assert.equal(late.text, '3:07 AM');
   assert.equal(late.from, late.words[0][2].from);

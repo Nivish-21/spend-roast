@@ -11,7 +11,7 @@ const ROWS_AT_FIRST = 8;
 const BEAT_MS = 1000; // how long "106 payments." stands before the voice starts
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const touch = matchMedia('(pointer: coarse)');
-const rs = (n) => `₹${n.toLocaleString('en-IN')}`;
+const rs = (n) => `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const monthOf = (m) => MONTHS[Number(m.slice(5)) - 1];
 
@@ -240,10 +240,19 @@ async function start() {
   const seen = now.seen[key] ??= [];
   $('guest').textContent = who ? `Guest of honour: ${nameOf(who)}` : 'Guest of honour: you';
   if (file) say('Reading it.', { short: true, focus: false });
+  // A recorded roast is there at once. A new one takes a few seconds, and says so.
+  const slow = file ? 0 : setTimeout(() => say('Writing a new one.', { short: true, focus: false }), 400);
+  trip.signal.addEventListener('abort', () => clearTimeout(slow));
   try {
     const parts = ask(who ? sampleUrl(who, language, seen) : '/api/statement', who ? undefined : statementForm({ file, password, language, seen }), trip.signal);
-    const roast = (await parts.next()).value;
+    let roast = (await parts.next()).value;
+    clearTimeout(slow);
     if (trip.signal.aborted) return;
+    if (roast.type === 'read') {
+      say(`${roast.payments} payments.`, { short: true, focus: false, more: 'Looking for the ones that hurt.' });
+      roast = (await parts.next()).value;
+      if (trip.signal.aborted) return;
+    }
     seen.push(roast.id);
     const beat = wait(BEAT_MS);
     say(`${roast.payments} payments.`, { short: true, focus: false, more: roast.rows.length === 1 ? 'One of them is about to hurt.' : `${roast.rows.length} of them are about to hurt.` });
@@ -255,6 +264,7 @@ async function start() {
     Object.assign(now, { roast, clip, picture: null });
     perform();
   } catch (e) {
+    clearTimeout(slow);
     if (trip.signal.aborted) return;
     trouble(e instanceof Trouble ? e : new Trouble('lost', 'That went wrong on our side, not yours. Try once more.'));
   }

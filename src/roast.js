@@ -6,6 +6,7 @@ import { check } from './check.js';
 import { lastFullMonth } from './month.js';
 
 const TRIES = 3;
+const WAIT_MS = 10_000; // after this the joke is said as it was written, and nobody waits longer
 const LEADS = 5; // how many of the strongest facts are in the draw
 
 // A joke about a SIP is only for someone whose statement says SIP.
@@ -22,6 +23,14 @@ function draw(facts, language, seen, random) {
   const rest = choices(facts, language).filter((c) => !seen.includes(c.id));
   const from = fresh.length ? fresh : rest.length ? rest : all;
   return from[Math.floor(random() * from.length)];
+}
+
+/** The first draft that passed the check, as soon as there is one. Null when none did, or none came in time. */
+function firstGood(drafts, waitMs) {
+  let clock;
+  const late = new Promise((yes) => { clock = setTimeout(() => yes(null), waitMs); });
+  const good = Promise.any(drafts.map(async (d) => { const r = await d; if (!r || r.why.length) throw new Error('not used'); return r; })).catch(() => null);
+  return Promise.race([good, late]).finally(() => clearTimeout(clock));
 }
 
 function asWritten(fact, idea, cap, language) {
@@ -54,7 +63,7 @@ export function again(all, { id, language, lines, worry, cap: limit, by = 'sarva
 }
 
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
-export async function roast(all, language, { seen = [], random = Math.random, write = draft, onFault = report } = {}) {
+export async function roast(all, language, { seen = [], random = Math.random, write = draft, onFault = report, waitMs = WAIT_MS } = {}) {
   const rows = lastFullMonth(all); // three months in one file are not "this month"
   const facts = findFacts(rows);
   const cap = findCap(rows);
@@ -68,9 +77,7 @@ export async function roast(all, language, { seen = [], random = Math.random, wr
       passed.push(id);
       continue; // this joke does not fit this person; there are others
     }
-    // Asked together, so one slow or wrong answer does not hold up the other two.
-    const got = await Promise.allSettled(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })));
-    const good = got.map((g) => g.value).find((d) => d && !d.why.length);
+    const good = await firstGood(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })), waitMs);
     const { lines, worry, cap: limit } = good ?? plain;
     return { ...around(rows, id, fact, cap, lines, plain.idea.joke), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea' };
   }

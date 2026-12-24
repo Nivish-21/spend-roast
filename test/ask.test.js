@@ -22,6 +22,13 @@ test('every failure is a sentence, never a raw fault', async () => {
   for (const f of fails) await assert.rejects(all(f), (e) => (said.push([e.code, e.message]), e instanceof Trouble));
   assert.deepEqual(said.map(([c]) => c), ['needs-password', 'lost', 'lost', 'lost', 'offline']);
   assert.doesNotMatch(said.map(([, m]) => m).join(), /502|nginx|JSON|fetch|token/i);
+  // The file may already have been read when a request fails, so no failure may say where it is.
+  assert.doesNotMatch(said.map(([, m]) => m).join(), /never left|not sent|still on|this phone/i);
+});
+
+test('a line of trouble half way is trouble, and being read is not yet a roast', async () => {
+  await assert.rejects(all(answer(['{"type":"read","payments":3}\n{"type":"trouble","code":"too-clean","say":"Nothing to roast."}\n'])), { code: 'too-clean', message: 'Nothing to roast.' });
+  await assert.rejects(all(answer(['{"type":"read","payments":3}\n'])), { code: 'lost' });
 });
 
 test('a statement is never sent under its own name, which often holds the account number', () => {

@@ -82,3 +82,13 @@ test('ten days at every shop on the list, and at places with no name: every joke
     }
   }
 });
+
+test('one good draft is enough, and a writer that never answers is not waited for', async () => {
+  const { lines, worry, cap } = await roast(people.kabir, 'hinglish', { write: broken, random: () => 0 });
+  let k = 0;
+  const started = Date.now();
+  const r = await roast(people.kabir, 'hinglish', { random: () => 0, write: () => (k++ ? new Promise(() => {}) : Promise.resolve({ lines, worry, cap, why: [] })) });
+  assert.equal(r.by, 'sarvam-105b');
+  assert.equal((await roast(people.kabir, 'hinglish', { write: () => new Promise(() => {}), waitMs: 30 })).by, 'idea');
+  assert.ok(Date.now() - started < 1000);
+});

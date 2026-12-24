@@ -51,20 +51,39 @@ async function paid(what, worstRs, run) {
   }
 }
 
-/** body: an object goes as JSON, a FormData as it is, nothing at all makes it a GET. */
+// When Sarvam fails three times in a row it is left alone for a minute, and nobody is kept waiting for it.
+const REST_MS = 60_000;
+let failed = 0;
+let restUntil = 0;
+
+/** body: an object goes as JSON, a FormData as it is, nothing at all makes it a GET. timeoutMs covers every attempt together. */
 async function call(url, body, timeoutMs, headers = {}) {
+  if (Date.now() < restUntil) throw new SarvamError('Sarvam is being left alone for a minute', 503);
+  try {
+    const answer = await attempt(url, body, Date.now() + timeoutMs, headers);
+    failed = 0;
+    return answer;
+  } catch (e) {
+    if (!(e instanceof SarvamError) || e.status >= 500) failed++;
+    if (failed >= 3) { failed = 0; restUntil = Date.now() + REST_MS; }
+    throw e;
+  }
+}
+
+async function attempt(url, body, until, headers) {
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new SarvamError('SARVAM_API_KEY is not set', 0);
-  for (let attempt = 0; ; attempt++) {
+  for (let tries = 0; ; tries++) {
     const res = await fetch(`${API}${url}`, {
       method: body ? 'POST' : 'GET', headers: { 'api-subscription-key': key, ...(body && !(body instanceof FormData) && { 'content-type': 'application/json' }), ...headers },
-      body: body instanceof FormData ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+      body: body instanceof FormData ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(Math.max(1, until - Date.now())),
     });
     if (res.ok) return res.json();
     const detail = await res.json().catch(() => ({}));
     const again = res.status === 429 || res.status >= 500;
-    if (!again || attempt >= 3) throw new SarvamError(detail.error?.message || `Sarvam answered ${res.status}`, res.status);
-    await new Promise((r) => setTimeout(r, (Number(res.headers.get('retry-after')) || 4 ** attempt) * 1000 + Math.random() * 500));
+    const pause = (Number(res.headers.get('retry-after')) || 4 ** tries) * 1000 + Math.random() * 500;
+    if (!again || tries >= 3 || Date.now() + pause >= until) throw new SarvamError(detail.error?.message || `Sarvam answered ${res.status}`, res.status);
+    await new Promise((r) => setTimeout(r, pause));
   }
 }
 
@@ -76,7 +95,7 @@ export function askJson({ system, user, name, schema, temperature = 0.8, maxToke
       model: 'sarvam-105b', temperature, reasoning_effort: null, max_tokens: maxTokens,
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
-    }, 90_000);
+    }, 12_000);
     const rs = r.usage.prompt_tokens * PRICE.inPerToken + r.usage.completion_tokens * PRICE.outPerToken;
     if (process.env.SARVAM_DEBUG) console.error(r.choices[0].finish_reason, r.usage.completion_tokens, r.usage.completion_tokens_details?.reasoning_tokens);
     let value = null; // cut short or malformed: paid for all the same, so it is counted before it is refused
@@ -95,7 +114,7 @@ export async function speak({ keep = false, text, speaker, language, pace = 1, p
   const file = path.join(DATA, 'clips', `${crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 20)}.mp3`);
   if (keep && fs.existsSync(file)) return fs.readFileSync(file);
   return paid(`voice ${speaker}`, text.length * PRICE.ttsPerChar, async () => {
-    const r = await call('/text-to-speech', body, 60_000);
+    const r = await call('/text-to-speech', body, 20_000);
     const sound = Buffer.from(r.audios.join(''), 'base64');
     if (keep) {
       fs.mkdirSync(path.dirname(file), { recursive: true });

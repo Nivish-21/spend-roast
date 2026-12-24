@@ -19,3 +19,5 @@
 - Two-word brands were missed when printed in one piece (PIZZAHUT) and one-word brands when split (Eat Club). Broken assumption: a name has one spelling. Guarded by the test that writes every shop four ways.
 - A name with no bank codes beside it may be the cut-off end of a coded line. It counts only in a file where nearly every line is a plain name. Guarded by the transfer test in test/statement.test.js.
 - A visitor behind a proxy that adds a port number looked new on every request. Broken assumption: an address is only an address. Guarded by the address test in test/server.test.js.
+- "Your statement never left this phone" was shown after the server had read it. Broken assumption: a failed request never arrived. A page may only say what it knows. Guarded by the wording test in test/ask.test.js.
+- "Asked together, so one slow answer does not hold up the others" was false: the code waited for all of them. The first good draft now wins and nobody waits past ten seconds. Guarded by the last test in test/roast.test.js.

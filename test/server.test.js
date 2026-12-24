@@ -68,7 +68,7 @@ test('when the recorded ones are heard, a new one is written; with no money left
 
 test('a statement comes back as a roast with the payments that prove it, and then its voice', async (t) => {
   const base = await open(t);
-  const [r, v] = await lines(await upload(base, pdf, { language: 'tamil' }));
+  const [, r, v] = await lines(await upload(base, pdf, { language: 'tamil' }));
   assert.equal(r.recorded, false);
   assert.ok(r.rows.length > 0 && r.lines.length && r.worry && r.cap);
   assert.ok(v.audio);
@@ -76,7 +76,7 @@ test('a statement comes back as a roast with the payments that prove it, and the
 
 test('with the money gone or the voice down, the roast still comes, in writing', async (t) => {
   for (const o of [{ money: () => 0 }, { voice: broke }]) {
-    const [r, v] = await lines(await upload(await open(t, o), pdf));
+    const [, r, v] = await lines(await upload(await open(t, o), pdf));
     assert.ok(r.lines.length);
     assert.equal(v.audio, null);
     assert.equal(v.say, SAY.quiet);
@@ -120,7 +120,7 @@ test('a picture goes to Sarvam only after a yes, and never under the name the vi
   assert.equal((await (await pictures(base, [Buffer.from('GIF89a')], 'yes')).json()).code, 'not-a-picture');
   assert.equal((await (await pictures(base, Array(5).fill(PNG), 'yes')).json()).code, 'too-many-pictures');
   assert.equal(sent.length, 0);
-  const [r, v] = await lines(await pictures(base, [PNG, PNG], 'yes'));
+  const [, r, v] = await lines(await pictures(base, [PNG, PNG], 'yes'));
   assert.ok(r.scanned && r.lines.length && v.audio);
   assert.deepEqual(sent.map((f) => f.name), ['page-1.png', 'page-2.png']);
 });
@@ -199,7 +199,7 @@ test('a locked statement asks for its password, says when it is wrong, and opens
   const base = await open(t);
   assert.equal((await (await upload(base, locked)).json()).code, 'needs-password');
   assert.equal((await (await upload(base, locked, { password: 'kabi0101' })).json()).code, 'wrong-password');
-  const [r] = await lines(await upload(base, locked, { password: 'KABI0101' }));
+  const [, r] = await lines(await upload(base, locked, { password: 'KABI0101' }));
   assert.equal(r.payments, 106);
 });
 
@@ -215,7 +215,7 @@ test('what goes to Sarvam is the few facts of one joke: no name, no salary, no b
   };
   const base = await open(t, { write: roast, voice: say });
   const shown = [];
-  for (let i = 0; i < 6; i++) shown.push((await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' })))[0]);
+  for (let i = 0; i < 6; i++) shown.push((await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' })))[1]);
   assert.equal(sent.length, 6 * 4); // three drafts and a voice, each time
   for (const r of shown) assert.ok(sent.some(([, b]) => b.messages?.at(-1).content === `Facts (all of them true, nothing else is known):\n${r.given.facts.map((f) => `- ${f}`).join('\n')}\n\nThe joke: ${r.given.joke}`), 'the page shows exactly what was sent');
   for (const [url, body] of sent) {
@@ -257,4 +257,25 @@ test('what the first screen says about the three people is in their months', asy
 
 test('each person has two recorded roasts in each language', () => {
   for (const p of Object.keys(PEOPLE)) for (const l of ['hinglish', 'tamil']) assert.ok(RECORDED.filter((r) => r.person === p && r.language === l).length >= 2, `${p} ${l}`);
+});
+
+test('the page hears that the statement was read before the roast is written, and a clean month is told so on the same answer', async (t) => {
+  const got = await lines(await upload(await open(t), pdf));
+  assert.deepEqual(got.map((x) => x.type), ['read', 'roast', 'voice']);
+  assert.equal(got[0].payments, 106);
+  const clean = await lines(await upload(await open(t, { read: async () => ({ rows: PEOPLE.kabir.rows.slice(0, 3), badPages: [], unread: 0 }) }), pdf));
+  assert.deepEqual(clean.at(-1), { type: 'trouble', code: 'too-clean', say: SAY['too-clean'] });
+});
+
+test('when a new voice fails for an invented person, a recorded roast plays instead of a silent one', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const seen = RECORDED.map((r) => r.roast.id).join();
+  const [r, v] = await lines(await fetch(`${await open(t, { voice: broke })}/api/sample?who=imran&language=tamil&seen=${seen}`, { method: 'POST' }));
+  assert.equal(r.recorded, true);
+  assert.ok(v.audio);
+});
+
+test('a mistyped address opens the page', async (t) => {
+  const res = await fetch(`${await open(t)}/kabirr`, { headers: { accept: 'text/html' }, redirect: 'manual' });
+  assert.deepEqual([res.status, res.headers.get('location')], [302, '/']);
 });
