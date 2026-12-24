@@ -6,7 +6,8 @@ import crypto from 'node:crypto';
 const API = 'https://api.sarvam.ai';
 const DATA = process.env.DATA_DIR || '.data';
 const LIMIT_RS = Number(process.env.SPEND_LIMIT_RS || 60);
-if (!(LIMIT_RS > 0)) throw new Error('SPEND_LIMIT_RS has to be a number of rupees'); // NaN would switch the limit off
+const DAY_LIMIT_RS = Number(process.env.DAY_LIMIT_RS || LIMIT_RS);
+if (!(LIMIT_RS > 0 && DAY_LIMIT_RS > 0)) throw new Error('SPEND_LIMIT_RS and DAY_LIMIT_RS have to be numbers of rupees'); // NaN would switch the limit off
 const GST = 1.18; // in case tax comes out of the credits
 const PRICE = { ttsPerChar: 2 / 1000, inPerToken: 10 / 1e6, outPerToken: 25 / 1e6, parsePage: 0.5 };
 
@@ -18,14 +19,21 @@ export class SarvamError extends Error {
 const ledger = path.join(DATA, 'spend.jsonl');
 let held = 0; // rupees promised to calls still in flight
 
-export function spent() {
+/** Rupees spent since the ledger began, or since a moment written the way the ledger writes it. */
+export function spent(since = '') {
   if (!fs.existsSync(ledger)) return 0;
-  return fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).reduce((t, l) => t + JSON.parse(l).rs, 0);
+  return fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).reduce((t, l) => (l.at >= since ? t + l.rs : t), 0);
+}
+
+/** Rupees that may still be spent: under the whole limit, and under today's, so one busy day cannot use up the rest. */
+export function left() {
+  const today = new Date().toISOString().slice(0, 10);
+  return Math.min(LIMIT_RS - spent(), DAY_LIMIT_RS - spent(today)) - held;
 }
 
 async function paid(what, worstRs, run) {
   const worst = worstRs * GST;
-  if (spent() + held + worst > LIMIT_RS) throw new SpendLimit(`Rs ${LIMIT_RS} limit: Rs ${spent().toFixed(2)} already spent, this call could cost Rs ${worst.toFixed(2)}`);
+  if (worst > left()) throw new SpendLimit(`Rs ${left().toFixed(2)} left under the limit, this call could cost Rs ${worst.toFixed(2)}`);
   held += worst;
   const count = (rs) => {
     fs.mkdirSync(DATA, { recursive: true });

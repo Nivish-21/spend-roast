@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-server-'));
+process.env.SARVAM_API_KEY = 'not-a-key';
+const { makeServer, SAY } = await import('../src/server.js');
+const { roast } = await import('../src/roast.js');
+const { PEOPLE, RECORDED } = await import('../src/people.js');
+const { limiter, gate, visitor } = await import('../src/limits.js');
+const made = await import('./look-alikes.js');
+test.after(() => fs.rmSync(process.env.DATA_DIR, { recursive: true }));
+
+const broke = async () => { throw new Error('Sarvam is down: SECRET DETAIL'); };
+const asIdea = (rows, language, o) => roast(rows, language, { ...o, write: broke });
+const mp3 = async () => Buffer.from('mp3');
+
+async function open(t, options = {}) {
+  const server = makeServer({ write: asIdea, voice: mp3, money: () => 50, ...options });
+  await new Promise((go) => server.listen(0, '127.0.0.1', go));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return `http://127.0.0.1:${server.address().port}`;
+}
+const lines = async (res) => (await res.text()).trim().split('\n').map((l) => JSON.parse(l));
+const upload = (base, file, fields = {}, headers = {}) => {
+  const form = new FormData();
+  if (file) form.set('file', new File([file], 'my statement.pdf', { type: 'application/pdf' }));
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  return fetch(`${base}/api/statement`, { method: 'POST', body: form, headers });
+};
+const pdf = made.hdfc(PEOPLE.kabir.rows);
+
+test('every recorded roast still passes the check against its month, and has a sound', () => {
+  assert.ok(RECORDED.length >= 6);
+  for (const r of RECORDED) assert.ok(r.sound.length > 50_000 && r.roast.rows.length, r.roast.id);
+});
+
+test('an invented person answers with a recorded roast at once, and nothing is paid', async (t) => {
+  const base = await open(t, { voice: broke, write: broke });
+  const [r, v] = await lines(await fetch(`${base}/api/sample?who=kabir&language=tamil`, { method: 'POST' }));
+  assert.equal(r.recorded, true);
+  assert.ok(r.rows.length && r.limit && r.month === '2026-11');
+  assert.match(v.audio, /^data:audio\/mpeg;base64,/);
+});
+
+test('when the recorded ones are heard, a new one is written; with no money left, a recorded one plays again', async (t) => {
+  const seen = RECORDED.filter((r) => r.person === 'kabir' && r.language === 'hinglish').map((r) => r.roast.id).join();
+  const ask = async (base) => (await lines(await fetch(`${base}/api/sample?who=kabir&language=hinglish&seen=${seen}`, { method: 'POST' })))[0];
+  const live = await ask(await open(t));
+  assert.equal(live.recorded, false);
+  assert.ok(!seen.split(',').includes(live.id));
+  assert.equal((await ask(await open(t, { money: () => 0.5, voice: broke, write: broke }))).recorded, true);
+});
+
+test('a statement comes back as a roast with the payments that prove it, and then its voice', async (t) => {
+  const base = await open(t);
+  const [r, v] = await lines(await upload(base, pdf, { language: 'tamil' }));
+  assert.equal(r.recorded, false);
+  assert.ok(r.rows.length > 0 && r.lines.length && r.worry && r.cap);
+  assert.ok(v.audio);
+});
+
+test('with the money gone or the voice down, the roast still comes, in writing', async (t) => {
+  for (const o of [{ money: () => 0 }, { voice: broke }]) {
+    const [r, v] = await lines(await upload(await open(t, o), pdf));
+    assert.ok(r.lines.length);
+    assert.equal(v.audio, null);
+    assert.equal(v.say, SAY.quiet);
+  }
+});
+
+test('a real person\'s voice is asked for without keeping it, and nothing of theirs is on disk or in the log', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'error', (...a) => logged.push(a.join(' ')));
+  const kept = [];
+  const base = await open(t, { voice: async (_, __, ___, keep) => { kept.push(keep); throw new Error('KABIR INVENTED 9,214.00'); } });
+  await lines(await upload(base, pdf, { password: 'hunter2' }));
+  assert.deepEqual(kept, [false]);
+  assert.deepEqual(fs.readdirSync(process.env.DATA_DIR), []);
+  assert.ok(logged.length);
+  assert.doesNotMatch(logged.join('\n'), /KABIR|INVENTED|9,214|hunter2|Swiggy|Users/i);
+});
+
+test('every wrong file gets a calm sentence, never a raw fault', async (t) => {
+  const base = await open(t);
+  const cases = [
+    [Buffer.from('hello'), 'not-pdf'], [Buffer.from('%PDF-1.4 rubbish'), 'broken'], [Buffer.alloc(0), 'no-file'], [null, 'no-file'],
+    [made.makePdf([[]]), 'picture'], [made.makePdf([[[40, 40, 'Dear customer, thank you for your letter.']]]), 'not-a-statement'],
+    [Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(10 * 1024 * 1024)]), 'too-big'],
+  ];
+  for (const [file, code] of cases) {
+    const res = await upload(base, file);
+    const got = await res.json();
+    assert.equal(got.code, code);
+    assert.equal(got.say, SAY[code]);
+    assert.ok(res.status >= 400 && res.status < 500, `${code} ${res.status}`);
+  }
+});
+
+test('a fault nobody expected says only that it was ours', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const base = await open(t, { read: broke });
+  const res = await upload(base, pdf);
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { code: 'lost', say: SAY.lost });
+});
+
+test('odd requests are turned away and the server stays up', async (t) => {
+  const base = await open(t);
+  const post = (p, o) => fetch(base + p, { method: 'POST', ...o });
+  assert.equal((await fetch(`${base}/../package.json`)).status, 404);
+  assert.equal((await fetch(`${base}/%2e%2e/src/server.js`)).status, 404);
+  assert.equal((await fetch(`${base}/%zz`)).status, 404);
+  assert.equal((await post('/api/sample?who=__proto__')).status, 404);
+  assert.equal((await post('/api/sample?who=constructor')).status, 404);
+  assert.equal((await post('/api/statement', { body: 'x', headers: { 'content-type': 'multipart/form-data' } })).status, 400);
+  assert.equal((await post('/api/statement', { body: '{}', headers: { 'content-type': 'application/json' } })).status, 400);
+  assert.equal((await post('/api/sample?who=kabir', { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
+  assert.equal((await fetch(`${base}/api/statement`, { method: 'DELETE' })).status, 405);
+  assert.equal((await fetch(`${base}/healthz`)).status, 200);
+});
+
+test('one visitor runs out of turns, another does not', async (t) => {
+  let voiced = 0;
+  const base = await open(t, { behindProxy: true, read: async () => ({ rows: PEOPLE.kabir.rows, badPages: [], unread: 0 }), voice: async () => (voiced++, Buffer.from('mp3')) });
+  const from = (ip) => upload(base, pdf, {}, { 'x-forwarded-for': `6.6.6.6, ${ip}` });
+  for (let i = 0; i < 12; i++) assert.equal((await from('1.1.1.1')).status, 200);
+  assert.equal(voiced, 6); // the rest came in writing
+  assert.equal((await from('1.1.1.1')).status, 429);
+  assert.equal((await from('2.2.2.2')).status, 200);
+});
+
+test('the limiter forgets after its time, and the gate lets a few in and tells the rest', async () => {
+  let t = 0;
+  const take = limiter([[2, 1000]], () => t);
+  assert.deepEqual([take('a'), take('a'), take('a'), take('b')], [true, true, false, true]);
+  t = 1001;
+  assert.equal(take('a'), true);
+  const pass = gate(1, 1);
+  let most = 0; let on = 0;
+  const work = async () => { on++; most = Math.max(most, on); await new Promise((r) => setTimeout(r, 5)); on--; return 1; };
+  assert.deepEqual(await Promise.all([pass(work), pass(work), pass(work)]), [{ value: 1 }, { value: 1 }, { busy: true }]);
+  await assert.rejects(pass(async () => { throw new Error('x'); }));
+  assert.deepEqual(await pass(work), { value: 1 });
+  assert.equal(most, 1);
+});
+
+test('a visitor cannot pick their own address', () => {
+  const req = (xff, ip = '9.9.9.9') => ({ headers: { 'x-forwarded-for': xff }, socket: { remoteAddress: ip } });
+  assert.equal(visitor(req('1.2.3.4'), false), '9.9.9.9');
+  assert.equal(visitor(req('spoofed, 5.5.5.5:443'), true), '5.5.5.5');
+  assert.equal(visitor(req('[2001:db8:1:2::1]:443'), true), visitor(req('[2001:db8:1:2::9]:80'), true));
+  assert.equal(visitor(req(undefined, '::ffff:7.7.7.7'), true), '7.7.7.7');
+  assert.equal(visitor(req('2001:db8:1:2:aaaa::1'), true), visitor(req('2001:db8:1:2:bbbb::2'), true));
+});

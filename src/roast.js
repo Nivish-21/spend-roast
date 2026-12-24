@@ -30,6 +30,24 @@ function asWritten(fact, idea, cap, language) {
   return { lines, ...close(cap, language, its), idea: its };
 }
 
+// What the screen shows beside the words: the payments that prove them, and the sums behind the cap.
+function around(rows, id, fact, cap) {
+  const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, shop, amount }) => ({ date, time, payee: shop ?? payee, amount }));
+  return { id, month: rows[0].date.slice(0, 7), payments: rows.length, rows: proof, proves: fact.say, habit: cap.name, spent: cap.spent, limit: cap.cap, saves: cap.saves, yearly: cap.yearly };
+}
+
+/** A roast written earlier for one of the invented people, with its proof worked out again from their month and its words
+ *  checked again. Throws if it is no longer true of them. */
+export function again(all, { id, language, lines, worry, cap: limit }) {
+  const rows = lastFullMonth(all);
+  const cap = findCap(rows);
+  const choice = choices(findFacts(rows), language).find((c) => c.id === id);
+  if (!choice) throw new Error(`no fact for the kept roast ${id} (${language})`);
+  const why = check({ lines, worry, cap: limit }, [choice.fact], cap, language, asWritten(choice.fact, choice.idea, cap, language).idea);
+  if (why.length) throw new Error(`the kept roast ${id} (${language}) fails the check: ${why.join('; ')}`);
+  return { ...around(rows, id, choice.fact, cap), lines, worry, cap: limit, by: 'sarvam-105b' };
+}
+
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
 export async function roast(all, language, { seen = [], random = Math.random, write = draft, onFault = report } = {}) {
   const rows = lastFullMonth(all); // three months in one file are not "this month"
@@ -39,8 +57,7 @@ export async function roast(all, language, { seen = [], random = Math.random, wr
   const passed = [...seen];
   for (let left = choices(facts, language).length; left > 0; left--) {
     const { id, fact, idea } = draw(facts, language, passed, random);
-    const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, amount }) => ({ date, time, payee, amount }));
-    const more = { id, rows: proof, spent: cap.spent, limit: cap.cap, habit: cap.name };
+    const more = around(rows, id, fact, cap);
     const plain = asWritten(fact, idea, cap, language);
     if (check(plain, [fact], cap, language, plain.idea).length) {
       onFault(id, language);

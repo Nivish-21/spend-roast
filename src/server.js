@@ -1,0 +1,200 @@
+// The page and the three things it can ask for. Statements live in memory for as long as it takes to answer, and no longer.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { readSafely as readStatement } from './reader.js';
+import { MAX_BYTES } from './pdf.js';
+import { roast as writeRoast } from './roast.js';
+import { left } from './sarvam.js';
+import { PEOPLE, recorded } from './people.js';
+import { LANGUAGES, anyVoice, say as sayAloud } from './voice.js';
+import { limiter, gate, visitor } from './limits.js';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
+const FORM_ROOM = 64 * 1024; // the password, the language and the form's own wrapping
+
+// What a visitor reads when something does not work. Nothing else about a fault ever leaves the server.
+export const SAY = {
+  'not-pdf': 'That is not a PDF. Download the statement from your bank or UPI app as a PDF and drop that in.',
+  'too-big': 'That file is too big to read here. One month is all this needs.',
+  'too-many-pages': 'That is a very long statement. Download just last month and try again.',
+  'needs-password': 'This one is locked. Type the password your bank gave you. It is used once and forgotten.',
+  'wrong-password': 'That password did not open it. Banks often use your name and date of birth, or your customer ID.',
+  broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
+  'too-slow': 'This one took too long to read. Download just last month and try again.',
+  picture: 'This one is a picture of a statement, so there is no text in it to read. Download the PDF from your bank or UPI app.',
+  'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
+  'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
+  'too-clean': 'Nothing to roast. No late-night orders, no habit that adds up. Annoyingly sensible. Try another month.',
+  'no-file': 'Pick a statement first.',
+  slow: 'That is enough roasting for one hour. Come back in a bit, or hear one of the other three.',
+  busy: 'A few people are being roasted right now. Try again in a minute.',
+  quiet: 'The voice is resting, so this one is in writing. Every word is still about you.',
+  lost: 'That went wrong on our side, not yours. Try once more.',
+  nowhere: 'There is nothing here.',
+};
+
+class Told extends Error {
+  constructor(code, status = 400) { super(code); this.code = code; this.status = status; }
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+const HEADERS = {
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cross-origin-opener-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+// Read once when the server starts, so a request can only ever name a file that was already there.
+function pageFiles(dir) {
+  const files = new Map();
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }) : []) {
+    const type = TYPES[path.extname(f.name)];
+    if (!f.isFile() || !type) continue;
+    const full = path.join(f.parentPath, f.name);
+    const body = fs.readFileSync(full);
+    const url = `/${path.relative(dir, full).split(path.sep).join('/')}`;
+    files.set(url === '/index.html' ? '/' : url, { body, type, tag: `"${crypto.createHash('sha256').update(body).digest('hex').slice(0, 16)}"` });
+  }
+  return files;
+}
+
+async function bodyOf(req, most) {
+  if (Number(req.headers['content-length']) > most) throw new Told('too-big', 413);
+  const parts = [];
+  let size = 0;
+  for await (const p of req) {
+    size += p.length;
+    if (size > most) throw new Told('too-big', 413);
+    parts.push(p);
+  }
+  return Buffer.concat(parts);
+}
+
+async function formOf(req) {
+  const type = String(req.headers['content-type'] ?? '');
+  if (!type.startsWith('multipart/form-data')) throw new Told('no-file');
+  const body = await bodyOf(req, MAX_BYTES + FORM_ROOM);
+  const form = await new Response(body, { headers: { 'content-type': type } }).formData().catch(() => { throw new Told('no-file'); });
+  const text = (k, most) => (typeof form.get(k) === 'string' ? form.get(k).slice(0, most) : '');
+  const file = form.get('file');
+  return { file: file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null, password: text('password', 200) || undefined, language: languageOf(text('language', 20)), seen: seenOf(text('seen', 2000)) };
+}
+
+const languageOf = (s) => (LANGUAGES.includes(s) ? s : LANGUAGES[0]);
+const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.test(x)).slice(0, 100);
+
+// Only the kind of fault and where in our code it was. The message may quote what the visitor sent, so it stays out.
+const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
+
+/** Everything that touches the outside can be handed in, so the tests pay for nothing. */
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, money = left, behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now } = {}) {
+  const files = pageFiles(dir);
+  const mayAsk = limiter([[40, 10 * MINUTE]], now);
+  const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
+  const mayPay = limiter([[6, HOUR], [15, 24 * HOUR]], now); // roasts that cost money
+  const reading = gate(2, 6); // each statement may take 192 MB while it is read
+
+  const people = Object.values(PEOPLE).map(({ id, name, about }) => ({ id, name, about }));
+
+  // The words go out as soon as they are true, the voice a second or two later, on the same answer: one JSON object to a line.
+  const start = (res) => res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+  const send = (res, o) => res.write(`${JSON.stringify(o)}\n`);
+  const aloud = (sound) => ({ type: 'voice', audio: `data:audio/mpeg;base64,${sound.toString('base64')}` });
+  const silent = { type: 'voice', audio: null, say: SAY.quiet };
+
+  function play(res, clip) {
+    start(res);
+    send(res, { type: 'roast', recorded: true, speaker: clip.speaker, ...clip.roast });
+    send(res, aloud(clip.sound));
+    res.end();
+  }
+
+  async function speakTo(res, roast, language, keep, notes = {}) {
+    const speaker = anyVoice(language);
+    start(res);
+    send(res, { type: 'roast', recorded: false, speaker, ...roast, ...notes });
+    if (notes.unpaid) send(res, silent);
+    else if (!res.destroyed) { // nobody is left to hear it: do not pay for it
+      const sound = await voice(roast, language, speaker, keep).catch((e) => note('voice', e));
+      send(res, sound ? aloud(sound) : silent);
+    }
+    res.end();
+  }
+
+  /** An invented person: a recorded roast first, a new one written live when those are heard, a recorded one again when the money or the visitor's turns are used up. */
+  async function sample(req, res, who, query) {
+    const person = Object.hasOwn(PEOPLE, query.get('who')) ? PEOPLE[query.get('who')] : null;
+    if (!person) throw new Told('nowhere', 404);
+    const language = languageOf(query.get('language'));
+    const seen = seenOf(query.get('seen'));
+    const fresh = recorded(person.id, language, seen);
+    if (fresh) return play(res, fresh);
+    const old = recorded(person.id, language, seen, true);
+    if (money() < LIVE_ROAST_RS || !mayPay(who)) {
+      if (old) return play(res, old);
+      throw new Told('slow', 429);
+    }
+    return speakTo(res, await write(person.rows, language, { seen }), language, true);
+  }
+
+  async function statement(req, res, who) {
+    if (!mayRead(who)) throw new Told('slow', 429);
+    const { file, password, language, seen } = await formOf(req);
+    if (!file) throw new Told('no-file');
+    const turn = await reading(() => read(file, password));
+    if (turn.busy) throw new Told('busy', 503);
+    const { rows, badPages, unread } = turn.value;
+    // Out of money or out of turns, the roast is still theirs and still true: written from the joke book, not spoken.
+    const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
+    const roast = await write(rows, language, { seen, ...(unpaid && { write: async () => null }) });
+    if (!roast) throw new Told('too-clean', 422);
+    return speakTo(res, roast, language, false, { badPages, unread, ...(unpaid && { unpaid }) });
+  }
+
+  async function answer(req, res) {
+    const url = new URL(req.url, 'http://here');
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (url.pathname === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+      if (url.pathname === '/api/people') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(people));
+      const f = files.get(url.pathname);
+      if (!f) throw new Told('nowhere', 404);
+      const head = { ...HEADERS, 'content-type': f.type, 'cache-control': 'no-cache', etag: f.tag };
+      if (req.headers['if-none-match'] === f.tag) return res.writeHead(304, head).end();
+      return res.writeHead(200, { ...head, 'content-length': f.body.length }).end(req.method === 'HEAD' ? undefined : f.body);
+    }
+    if (req.method !== 'POST') throw new Told('nowhere', 405);
+    // Another site must not spend a visitor's turns or our money.
+    const site = req.headers['sec-fetch-site'];
+    if (site && site !== 'same-origin') throw new Told('nowhere', 403);
+    const who = visitor(req, behindProxy);
+    if (!mayAsk(who)) throw new Told('slow', 429);
+    if (url.pathname === '/api/sample') return sample(req, res, who, url.searchParams);
+    if (url.pathname === '/api/statement') return statement(req, res, who);
+    throw new Told('nowhere', 404);
+  }
+
+  const server = http.createServer({ requestTimeout: 90_000, headersTimeout: 15_000, keepAliveTimeout: 10_000, maxHeaderSize: 16_384 }, (req, res) => {
+    res.on('error', () => {}); // the visitor closed the page; there is nobody to tell
+    answer(req, res).catch((e) => {
+      const known = Object.hasOwn(SAY, e?.code ?? '');
+      if (!known) note(req.url.split('?')[0].slice(0, 40), e);
+      const code = known ? e.code : 'lost';
+      if (res.headersSent) { if (!res.writableEnded) res.end(`${JSON.stringify({ type: 'voice', audio: null, say: SAY.quiet })}\n`); return; }
+      // The rest of a refused upload is not worth reading, so the line is closed after the answer.
+      res.writeHead(e?.status ?? (known ? 422 : 500), { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(!req.complete && { connection: 'close' }) });
+      res.end(JSON.stringify({ code, say: SAY[code] }));
+    });
+  });
+  server.maxConnections = 300;
+  return server;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 4173);
+  process.on('unhandledRejection', (e) => note('unhandled', e));
+  makeServer().listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Spend Roast on http://localhost:${port}`));
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "person": "kabir",
+    "id": "burst-1",
+    "language": "hinglish",
+    "speaker": "vipul_hi_social",
+    "lines": [
+      "₹38 का smallest order।",
+      "एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा।",
+      "फिर मुस्कुराकर पकड़ा दिया। उसे सब पता था।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। ये सामान का नहीं, न उठने का bill है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Helmet नहीं, इस बार चप्पल पहन।",
+    "clip": "kabir-hinglish-burst-1.mp3"
+  },
+  {
+    "person": "kabir",
+    "id": "saving-1",
+    "language": "hinglish",
+    "speaker": "chirag_hi_social",
+    "lines": [
+      "₹16,331 का खाना।",
+      "₹500 का investment।",
+      "इतना तो लोग tip में छोड़ देते हैं।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। और तेरा future अब भी tip पे चल रहा है।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। इस बार tip खुद को देना।",
+    "clip": "kabir-hinglish-saving-1.mp3"
+  },
+  {
+    "person": "kabir",
+    "id": "late-0",
+    "language": "hinglish",
+    "speaker": "ratan_hi_latenight",
+    "lines": [
+      "Swiggy से 3:07 AM का order।",
+      "रात के उस वक़्त दुनिया में कोई तुझे message नहीं करता।",
+      "सिर्फ़ Swiggy बताता है कि order निकल चुका है।"
+    ],
+    "worry": "खाने पे साल के ₹1,95,000 से ज़्यादा। इतने में तूने बस notifications खरीदे हैं।",
+    "cap": "अगले महीने खाने पे ₹8,100, बस। Swiggy को भी सोने दे।",
+    "clip": "kabir-hinglish-late-0.mp3"
+  },
+  {
+    "person": "kabir",
+    "id": "late-3",
+    "language": "tamil",
+    "speaker": "aravind_ta_ads",
+    "lines": [
+      "Swiggy-ல 3:07 AM-க்கு order.",
+      "அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான்.",
+      "அவருக்கும் அதுக்கு காசு குடுக்கணும்."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. தூக்கம் போனது உனக்கு, வீடு கட்டுறது அவங்க.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். அவரையாவது தூங்க விடு.",
+    "clip": "kabir-tamil-late-3.mp3"
+  },
+  {
+    "person": "kabir",
+    "id": "saving-0",
+    "language": "tamil",
+    "speaker": "gokul_ta_narration",
+    "lines": [
+      "சாப்பாடு ₹16,331.",
+      "Investment ₹500.",
+      "அது investment இல்ல. உனக்கு நீயே எழுதிக்கிட்ட மன்னிப்புக் கடிதம்."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. இவ்ளோ பெரிய மன்னிப்ப எந்த bank-உம் ஏத்துக்காது.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ sorry வேணாம், save பண்ணு.",
+    "clip": "kabir-tamil-saving-0.mp3"
+  },
+  {
+    "person": "kabir",
+    "id": "food-2",
+    "language": "tamil",
+    "speaker": "meenakshi_ta_narration",
+    "lines": [
+      "Food-ல 34 orders.",
+      "எந்த bell வேலை செய்யும்னு rider-க்குத் தெரியும்.",
+      "பக்கத்து வீட்டுக்கு உன் பேரே தெரியாது."
+    ],
+    "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. பக்கத்து வீட்டு friendship free தான்.",
+    "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ அவங்க bell-அ அடி.",
+    "clip": "kabir-tamil-food-2.mp3"
+  }
+]
