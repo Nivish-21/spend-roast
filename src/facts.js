@@ -3,7 +3,7 @@
 import { shopOf } from './shops.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing', 'dining']);
+export const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing', 'dining']);
 const LATE_FROM = 0;
 const LATE_TO = 5; // up to 04:59
 
@@ -52,8 +52,11 @@ export function findFacts(rawRows) {
   const oneOff = [...by(fun, (r) => r.cat).values()].some((g) => g.length > 1 && !isHabit(g) && sum(g) * 4 > sum(fun));
   const facts = [];
   // shops: the names a roast may say. A total that spans shops names none, or "₹16,331 at one of them" gets through.
-  const add = (id, sting, say, numbers, proof, extra = {}) =>
+  const add = (id, sting, say, numbers, proof, extra = {}) => {
+    // A name or a figure that is missing must stop the tests, not be read aloud as "null".
+    if (/null|undefined|NaN/.test(JSON.stringify([say, extra.slots])) || !extra.slots) throw new Error(`the ${id} fact has a hole in it`);
     facts.push({ id, sting, say, numbers, shops: uniq(proof.map((r) => r.shop).filter(Boolean)), days: [], proof: proof.map((r) => r.i), ...extra });
+  };
 
   const food = of('food');
   const quick = of('quick');
@@ -79,7 +82,7 @@ export function findFacts(rawRows) {
       [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { shops: [last.shop], night: true, slots: { shop: last.shop, late: late.length, clock: `${clock} AM` } });
   }
 
-  const regular = top(by(of('cafe', 'dining', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
+  const regular = top(by(of('cafe', 'dining', 'food', 'quick').filter((r) => r.shop && !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
   if (regular) {
     const [shop, visits] = regular;
     const days = uniq(visits.map((r) => r.date)).length;

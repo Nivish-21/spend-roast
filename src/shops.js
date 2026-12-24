@@ -19,9 +19,9 @@ const PROTECTED = [
 ];
 
 const SHOPS = [
-  [null, 'dining', /dine ?out|zomato (pay|dining|district)|\bdistrict\b/i], // eaten there, not ordered in
+  [null, 'other', /dine ?out|zomato (pay|dining|district)/i], // a table booked, not food ordered in
   ["Domino's", 'dining', /domino'?s|jubilant food/i],
-  ['KFC', 'dining', /\bkfc\b/i],
+  ['KFC', 'dining', /^kfc$|\bkfc (india|restaurants?|outlet|store)\b/i],
   ["McDonald's", 'dining', /mc ?donald'?s/i],
   ['Burger King', 'dining', /burger king/i],
   ['Pizza Hut', 'dining', /pizza hut/i],
@@ -97,6 +97,8 @@ export function shopOf(payee, dir = 'out') {
   for (const [cat, re] of BUSINESS) if (re.test(text)) return { shop: titleCase(text), cat };
   return { shop: null, cat: 'person' };
 }
+
+export const SHOP_NAMES = SHOPS.filter(([shop]) => shop).map(([shop, cat]) => ({ shop, cat }));
 
 /** The known shop a line names anywhere in it, or null. For money coming in, where the shape of the line varies most. */
 export const knownShopIn = (text) => SHOPS.find(([shop, , re]) => shop && re.test(text))?.[0] ?? null;

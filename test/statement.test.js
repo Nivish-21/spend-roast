@@ -195,3 +195,9 @@ test('a refund by card, transfer or reversal is tied to its shop', async () => {
     assert.equal((await readStatement(made.mixed(list, 'sbi'))).rows[1].payee, 'Refund Myntra', line);
   }
 });
+
+test('a refund in an app from "Amazon Pay" is Amazon paying back', async () => {
+  const line = (says, dir) => ({ date: '2026-11-04', time: '10:05', payee: 'x', says, amount: 99900, dir });
+  const got = await readStatement(made.phonepe([line('Paid to Amazon India', 'out'), line('Refund from Amazon Pay', 'in')]));
+  assert.deepEqual(got.rows.map((r) => r.payee).sort(), ['Amazon India', 'Refund Amazon']);
+});

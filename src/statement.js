@@ -257,7 +257,8 @@ function appRows(lines) {
     // Looked at whole, before anything is trimmed: "Amazon Pay ICICI Credit Card" is a debt, "Amazon" is a shop.
     const whole = `${at.s} ${more}`;
     const label = shopOf(whole).cat === 'protected' ? whole : /self/i.test(who[1]) ? 'Self transfer' : /recharge|bill|refund|cashback/i.test(who[1]) ? `${who[1]} ${name}` : name;
-    rows.push({ date: b.date, time: timeIn(text), payee: label, amount, dir: isIn ? 'in' : 'out' });
+    const shop = isIn ? knownShopIn(whole) : null; // "Refund from Amazon Pay" is Amazon paying back
+    rows.push({ date: b.date, time: timeIn(text), payee: shop ? `${/refund|reversal/i.test(whole) ? 'Refund ' : /cashback/i.test(whole) ? 'Cashback ' : ''}${shop}` : label, amount, dir: isIn ? 'in' : 'out' });
   }
   return { rows, unread: unread + shortOf(lines, rows) };
 }

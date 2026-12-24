@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readCsv } from '../src/csv.js';
-import { findFacts, findCap, tag } from '../src/facts.js';
+import { findFacts, findCap, tag, FUN } from '../src/facts.js';
 import { shopOf } from '../src/shops.js';
 
 const rows = readCsv(fs.readFileSync(new URL('../samples/kabir.csv', import.meta.url), 'utf8'));
-const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing']);
 const row = (date, payee, rupees, time = null, dir = 'out') => ({ date, time, payee, amount: rupees * 100, dir });
 const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
 
@@ -75,7 +74,7 @@ test('a person is a person: names, initials and surnames never read as a shop', 
 });
 
 test('a word with a second meaning does not make a treat', () => {
-  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', 'BigBasket', 'The Little Gym', 'Rahul Fitness Trainer', 'Fitness Equipment Store', 'Gym Wear Shop', 'INOX Steel Traders', 'Bakery Equipments', 'Coffee House Interiors']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Kfc Kumar', 'District Registrar Office', 'District Movie Ticket', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', 'BigBasket', 'The Little Gym', 'Rahul Fitness Trainer', 'Fitness Equipment Store', 'Gym Wear Shop', 'INOX Steel Traders', 'Bakery Equipments', 'Coffee House Interiors']) assert.ok(!FUN.has(shopOf(n).cat), n);
   for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'Groww SIP', 'PPF deposit']) assert.equal(shopOf(n).cat, 'saving', n);
 });
 

@@ -14,3 +14,4 @@
 - Four checks in a row found a shop guessed wrongly from one loose word. The guess was the fault, not the list. A shop now has to be known by name or carry a phrase with a single meaning. Everything else is left out of the roast.
 - Off-limits checks run first, always. Putting investments ahead of them let a loan and school fees through.
 - Test data that is too tidy hides faults: a made-up bank code passed where HDFC and SBI codes failed. The refund test now uses the real code shapes.
+- A missing shop name was read aloud as "null". Broken assumption: every fact has a name. A fact with a hole now throws, and the last check refuses the word. Guarded by the test that runs every shop through every joke.

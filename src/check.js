@@ -178,6 +178,7 @@ export function check(roast, facts, cap, language, idea) {
   const [lo, hi] = LENGTH[language];
   if (text.length < lo || text.length > hi) why.push(`length ${text.length}, wanted ${lo} to ${hi}`);
   if (language === 'hinglish' && /(?<![\p{L}\p{M}])तू(?![\p{L}\p{M}])[^।.!?\n]*(?:त[ाी] (?:है|था|थी)|रह[ाी] (?:है|था|थी|हो)|गय[ाी])/u.test(text)) why.push('guesses a man or a woman');
+  if (/null|undefined|\bnan\b|\{\w*\}/i.test(whole)) why.push('a hole where a name or a figure should be');
   if (/[—–#*_]/.test(text)) why.push('marks a voice cannot say');
   return [...new Set(why)];
 }

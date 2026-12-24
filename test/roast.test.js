@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readCsv } from '../src/csv.js';
 import { findFacts, findCap } from '../src/facts.js';
+import { SHOP_NAMES } from '../src/shops.js';
 import { roast, choices } from '../src/roast.js';
 
 const people = Object.fromEntries(['kabir', 'divya', 'imran'].map((p) => [p, readCsv(fs.readFileSync(new URL(`../samples/${p}.csv`, import.meta.url), 'utf8'))]));
@@ -68,4 +69,16 @@ test('an idea that cannot be used is passed over, and its name is all that is lo
   const rows = people.kabir.map((r) => (/Tea Stall/.test(r.payee) ? { ...r, payee: 'क्ष Tea Stall' } : r));
   for (let k = 0; k < 30; k++) assert.ok(await roast(rows, 'tamil', { write: broken, onFault: (id) => faults.push(id) }));
   assert.ok(faults.every((id) => /^[a-z]+-\d$/.test(id)));
+});
+
+test('ten days at every shop on the list, and at places with no name: every joke is whole', async () => {
+  const places = [...SHOP_NAMES.map((s) => s.shop), 'Swiggy Dineout', 'Zomato Dining', 'Zomato Pay', 'Anna Tea Stall'];
+  for (const shop of places) {
+    const rows = Array.from({ length: 20 }, (_, i) => ({ date: `2026-11-${String((i % 10) + 1).padStart(2, '0')}`, time: '01:15', payee: shop, amount: 25000 + i * 100, dir: 'out' }));
+    for (const language of ['hinglish', 'tamil']) for (const c of choices(findFacts(rows), language)) {
+      const seen = choices(findFacts(rows), language).map((x) => x.id).filter((id) => id !== c.id);
+      const got = await roast(rows, language, { seen, write: broken, onFault: loud });
+      if (got) assert.doesNotMatch([...got.lines, got.worry, got.cap].join(' '), /null|undefined|NaN|[{}]/, shop);
+    }
+  }
 });
