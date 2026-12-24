@@ -16,3 +16,6 @@
 - Test data that is too tidy hides faults: a made-up bank code passed where HDFC and SBI codes failed. The refund test now uses the real code shapes.
 - A missing shop name was read aloud as "null". Broken assumption: every fact has a name. A fact with a hole now throws, and the last check refuses the word. Guarded by the test that runs every shop through every joke.
 - A brand's name inside a longer name is often somebody else (Bhavani Technologies held Ola's "ani tech"). A brand now counts only when the rest of the payee is company words. Guarded by the company names test and the list of near misses in test/facts.test.js.
+- Two-word brands were missed when printed in one piece (PIZZAHUT) and one-word brands when split (Eat Club). Broken assumption: a name has one spelling. Guarded by the test that writes every shop four ways.
+- A name with no bank codes beside it may be the cut-off end of a coded line. It counts only in a file where nearly every line is a plain name. Guarded by the transfer test in test/statement.test.js.
+- A visitor behind a proxy that adds a port number looked new on every request. Broken assumption: an address is only an address. Guarded by the address test in test/server.test.js.

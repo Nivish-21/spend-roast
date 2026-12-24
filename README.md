@@ -13,8 +13,16 @@ Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it wa
 3. **Some things are never joked about** (`src/shops.js`). A shop is used only when it is known by name, or when its name can mean one treat and nothing else. Medicine, hospitals, loans, insurance, school fees, religious giving, funerals, betting and money sent to people are taken out before anything is written.
 4. **Sarvam 105B writes the roast** (`src/writer.js`). It gets one or two facts and one comic idea, and never the statement. The ideas in `src/ideas.js` were written beforehand, so the model builds on them and does not invent the joke from nothing.
 5. **Code checks every line** (`src/check.js`). Every word has to come from the joke, the facts or a list of everyday words, and every number has to be the right one in the right place. Otherwise the roast is thrown away. If three tries fail, the idea is said as it stands with the person's own figures.
-6. **Bulbul v4 Flash says it** (`src/sarvam.js`).
+6. **Bulbul v4 Flash says it** (`src/voice.js`). Sarvam sends no word timings, so `public/timing.js` finds the pauses in the sound and works out when each word is said.
 7. **The cap comes from code**: half of what the biggest avoidable habit cost, for next month.
+
+Sarvam's **Document AI** read the statements of the three invented people off pictures of the pages (`scripts/read-samples.js`), and the demo runs on what it read. All 278 payments came back right to the paisa. A test compares them on every run.
+
+## What happens to a statement
+
+- The PDF is read in our server's memory and dropped when the answer is sent. It is not written to disk or to a log, and neither is its password.
+- Sarvam gets one or two facts, such as "Placed 34 food orders", and the finished roast to speak. It never gets the statement, a person's name, a salary or a balance. A test reads everything that is sent and checks this.
+- Pictures of statements would have to go to Sarvam whole. That path is built and switched off until it is settled how long Sarvam keeps them.
 
 ## What it will not claim
 
@@ -27,9 +35,14 @@ Node 22.13 or newer.
 
     npm install
     npm test
+    npm start
 
-The tests need no key and call nothing. To write and speak real roasts, set `SARVAM_API_KEY` in the environment. Every call is priced before it is sent, and calls stop at `SPEND_LIMIT_RS` (60 rupees unless you change it).
+Then open http://localhost:4173. The tests need no key and call nothing, and the recorded roasts play without one. To write and speak new ones, set `SARVAM_API_KEY` in the environment. Every call is priced before it is sent, and calls stop at `SPEND_LIMIT_RS` (60 rupees unless you change it) or at `DAY_LIMIT_RS` for one day.
+
+No statement at hand? `samples/kabir.pdf` is one, for an invented person at an invented bank.
+
+Other settings: `PORT`, `HOST`, `DATA_DIR` (where the spending ledger is kept), `BEHIND_PROXY=1` when a proxy adds the visitor's address, and `SCANS=on`.
 
 ## Not built yet
 
-The web page, scans and screenshots through Sarvam's document reading, the share card, and the two milder voices.
+The look of the page, the share card, and the two milder voices.
