@@ -5,3 +5,7 @@ node_modules/
 *.pdf
 !samples/**/*.pdf
 .DS_Store
+*.mp3
+*.wav
+*.csv
+!samples/*.csv

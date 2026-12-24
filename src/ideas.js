@@ -19,7 +19,7 @@ export const IDEAS = {
     ],
     late: [
       {
-        joke: '{clock}. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ {shop} करता है: "your order is on the way".',
+        joke: '{clock}. उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ {shop} बताता है कि order निकल चुका है।',
         worry: 'इतने में तूने बस notifications खरीदे हैं।',
         cap: '{shop} को भी सोने दे।',
       },
@@ -177,9 +177,9 @@ export const IDEAS = {
     ],
     weekend: [
       {
-        joke: 'Weekday {wd}. Weekend का एक दिन {we}. पूरे हफ़्ते एक समझदार इंसान। फिर weekend आते ही तेरा phone किसी और के हाथ लग जाता है।',
-        worry: 'वो "कोई और" बहुत महँगा है।',
-        cap: 'इस बार password बदल दे।',
+        joke: 'Weekday {wd}. Weekend का एक दिन {we}. पूरे हफ़्ते एक समझदार इंसान। Weekend आते ही वो इंसान छुट्टी पे चला जाता है।',
+        worry: 'समझदारी की weekend पे duty नहीं लगती।',
+        cap: 'इस बार उसकी छुट्टी cancel.',
       },
       {
         joke: 'Weekday {wd}. Weekend का एक दिन {we}. पूरे हफ़्ते का भाषण: "अब से control." Weekend उसी भाषण का bill भेजता है।',
@@ -227,7 +227,7 @@ export const IDEAS = {
     ],
     late: [
       {
-        joke: '{clock}. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. {shop} மட்டும் தான் பண்ணும்: "your order is on the way".',
+        joke: '{clock}. அந்த நேரத்துல உனக்கு யாரும் message பண்ண மாட்டாங்க. {shop} மட்டும் தான் order கிளம்பிடுச்சுன்னு சொல்லும்.',
         worry: 'இவ்ளோ குடுத்து நீ வாங்கினது notification மட்டும் தான்.',
         cap: '{shop}-யும் தூங்கட்டும், நீயும் தூங்கு.',
       },
@@ -385,9 +385,9 @@ export const IDEAS = {
     ],
     weekend: [
       {
-        joke: 'Weekday {wd}. Weekend-ல ஒரு நாள் {we}. வாரம் பூரா பொறுப்பான ஆள். Weekend வந்தா உன் phone வேற யார் கைலயோ இருக்கு.',
-        worry: 'அந்த "வேற யாரோ" ரொம்ப costly.',
-        cap: 'இந்த தடவ password-அ மாத்து.',
+        joke: 'Weekday {wd}. Weekend-ல ஒரு நாள் {we}. வாரம் பூரா பொறுப்பான ஆள். Weekend வந்தா அந்த ஆள் leave-ல போயிடுறாரு.',
+        worry: 'பொறுப்புக்கு weekend-ல duty கிடையாது.',
+        cap: 'இந்த தடவ அந்த leave cancel.',
       },
       {
         joke: 'Weekday {wd}. Weekend-ல ஒரு நாள் {we}. வாரம் பூரா "இனிமே control"-ன்னு speech. அந்த speech-க்கு weekend bill அனுப்புது.',

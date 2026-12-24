@@ -110,10 +110,10 @@ life problem solution excuse reason habit routine style level speed pace rate co
 come go going done start stop open close wait waiting ready sure enough again
 का की के को से में पे पर ने है हैं था थी थे हो और या तो ही भी बस ये वो यह वह इस उस इसे उसे इसी उसी इन उन कि जो जब तब अब फिर अभी कभी नहीं मत ना न हाँ क्या कौन कहाँ क्यों कैसे कितना कितने कितनी इतना इतने इतनी
 तू तूने तुझे तेरा तेरी तेरे तुझसे खुद अपना अपनी अपने सब सारे सारा सारी कुछ कोई किसी एक बार हर पूरा पूरी पूरे बाकी सिर्फ़ सिर्फ ज़्यादा कम थोड़ा थोड़ी बहुत साथ बाद पहले पास दूर अंदर बाहर ऊपर नीचे वाला वाली वाले वालों
-महीने महीना पैसे पैसा खर्च खर्चा उड़ाए उड़ाया खाना खाने मँगाया मँगाए मंगाया मंगाए घर आया आए आई गया दिया दिए दी किया किए की लिया लिए ली आता जाता देखा देख बोला बोल पूछा बचाए बचाया बचत कमाया कमाए रुपये आख़िरी आखिरी सबसे सस्ती छोटा छोटी बड़ा बड़ी तारीख तक अलग दुनिया लोग इंसान नाम
+रात वक़्त वक्त बजे सो रहा रही रहे पता चला चली चुका चुकी निकला महीने महीना पैसे पैसा खर्च खर्चा उड़ाए उड़ाया खाना खाने मँगाया मँगाए मंगाया मंगाए घर आया आए आई गया दिया दिए दी किया किए की लिया लिए ली आता जाता देखा देख बोला बोल पूछा बचाए बचाया बचत कमाया कमाए रुपये आख़िरी आखिरी सबसे सस्ती छोटा छोटी बड़ा बड़ी तारीख तक अलग दुनिया लोग इंसान नाम
 நீ உன் உனக்கு உன்ன உனக்காக நான் அது இது அந்த இந்த அங்க இங்க அவரு அவருக்கு அவங்க எல்லாம் எல்லாமே தான் மட்டும் கூட ஆனா அப்புறம் அப்போ இப்போ இன்னும் இனிமே ஒரு ஒரே ஒண்ணு யாரும் யாரோ என்ன ஏன் எப்படி எவ்ளோ இவ்ளோ அவ்ளோ இல்ல ஆமா வேற
 ல க்கு க்குள்ள அ ஆ உம் ன்னு னு யும் வும் ஆன ஓட கிட்ட இருந்து மேல கீழ முன்னாடி மாதிரி மாசம் மாசத்துல காசு செலவு சாப்பாடு வீடு வீட்ல போட்ட போட்டிருக்க பண்ண பண்ணிருக்க பண்ணிட்ட பண்ணியிருக்க பண்ற பண்ணது வந்திருக்கு வந்துச்சு வந்தாரு வந்து போச்சு போயிருக்கு போகுது இருக்கு இருக்க இருந்துச்சு குடுத்த வாங்கின வாங்கிருக்க கட்டின
-தடவ தடவை தடவையும் சின்ன பெரிய ஆள் பேரு ரொம்ப கொஞ்சம் சும்மா நேரத்துல நேரம் கடைசி தனி தனியா`).split(/\s+/));
+தடவ தடவை தடவையும் சின்ன பெரிய ஆள் பேரு ரொம்ப கொஞ்சம் சும்மா நேரத்துல நேரம் கடைசி தனி தனியா`).normalize('NFC').split(/\s+/));
 
 /** facts: the ones handed to the writer. cap: from findCap. roast: { lines, worry, cap }.
  *  idea: { joke, worry, cap } it was built on. The roast may say the joke's figures and no others, and each last
@@ -173,8 +173,8 @@ export function check(roast, facts, cap, language, idea) {
 
   const other = language === 'tamil' ? 'hinglish' : 'tamil';
   if (!SCRIPT[language].test(text) || SCRIPT[other].test(text)) why.push('wrong script');
-  // English words are welcome, an English sentence is not. The app's own notification is the one exception.
-  if (/(?:\b[a-z']+\b[ ,]+){6,}/i.test(text.replace(/your order is on the way/gi, ''))) why.push('a whole sentence in English');
+  // English words are welcome, an English sentence is not.
+  if (/(?:\b[a-z']+\b[ ,]+){6,}/i.test(text)) why.push('a whole sentence in English');
   const [lo, hi] = LENGTH[language];
   if (text.length < lo || text.length > hi) why.push(`length ${text.length}, wanted ${lo} to ${hi}`);
   if (language === 'hinglish' && /(?<![\p{L}\p{M}])तू(?![\p{L}\p{M}])[^।.!?\n]*(?:त[ाी] (?:है|था|थी)|रह[ाी] (?:है|था|थी|हो)|गय[ाी])/u.test(text)) why.push('guesses a man or a woman');

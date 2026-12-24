@@ -50,7 +50,7 @@ export function hdfc(rows) {
   const blocks = rows.map((r, i) => {
     const { y, m, d } = parts(r);
     const day = `${d}/${m}/${y.slice(2)}`;
-    const text = /salary/i.test(r.payee) ? `NEFT CR-ICIC0000001-${r.payee}-NOV` : `UPI-${r.payee.toUpperCase()}-PAY.${i}@YBL-YESB0YBLUPI-${ref(i)}-PAYMENT FROM PHONE`;
+    const text = /salary/i.test(r.payee) ? `NEFT CR-TEST0000001-${r.payee}-NOV` : `UPI-${r.payee.toUpperCase()}-PAY.${i}@YBL-YESB0YBLUPI-${ref(i)}-PAYMENT FROM PHONE`;
     const [first, ...rest] = chunk(text, 40);
     return [[[34, day], [72, first], [284, ref(i)], [362, day], [r.dir === 'out' ? 462 : 526, money(r.amount), R], [588, money(r.balance), R]], ...rest.map((s) => [[72, s]])];
   });
@@ -65,7 +65,7 @@ export function hdfc(rows) {
 export function sbi(rows) {
   const blocks = rows.map((r, i) => {
     const { y, d, mon } = parts(r);
-    const text = /salary/i.test(r.payee) ? `BY TRANSFER-NEFT*ICIC0000001*N${ref(i)}*${r.payee}--` : `TO TRANSFER-UPI/${r.dir === 'out' ? 'DR' : 'CR'}/${ref(i)}/${r.payee.slice(0, 24)}/YESB/pay.${i}@ybl/Payment--`;
+    const text = /salary/i.test(r.payee) ? `BY TRANSFER-NEFT*TEST0000001*N${ref(i)}*${r.payee}--` : `TO TRANSFER-UPI/${r.dir === 'out' ? 'DR' : 'CR'}/${ref(i)}/${r.payee.slice(0, 24)}/YESB/pay.${i}@ybl/Payment--`;
     const lines = chunk(text, 24);
     return Array.from({ length: Math.max(2, lines.length) }, (_, k) => [
       ...(k === 0 ? [[30, `${+d} ${mon}`], [80, `${+d} ${mon}`], [270, ref(i).slice(0, 10)], [r.dir === 'out' ? 440 : 510, money(r.amount), R], [582, money(r.balance), R]] : []),
@@ -73,7 +73,7 @@ export function sbi(rows) {
       ...(lines[k] ? [[130, lines[k]]] : []),
     ]);
   });
-  const pages = flow(blocks, { top: (p) => (p === 1 ? 240 : 60), furniture: (p) => (p === 1 ? [[30, 50, 'Account Name'], [150, 50, ': Mr. KABIR INVENTED'], [30, 62, 'Account Number'], [150, 62, ': 00000000000'], [30, 74, 'Drawing Power'], [150, 74, ': 0.00'], [30, 86, 'IFS Code'], [150, 86, ': SBIN0000000'], [30, 98, 'Balance as on 1 Nov 2026'], [150, 98, ': 9,214.00'], [30, 130, 'Account Statement from 1 Nov 2026 to 30 Nov 2026'],
+  const pages = flow(blocks, { top: (p) => (p === 1 ? 240 : 60), furniture: (p) => (p === 1 ? [[30, 50, 'Account Name'], [150, 50, ': Mr. KABIR INVENTED'], [30, 62, 'Account Number'], [150, 62, ': 00000000000'], [30, 74, 'Drawing Power'], [150, 74, ': 0.00'], [30, 86, 'IFS Code'], [150, 86, ': TEST0000001'], [30, 98, 'Balance as on 1 Nov 2026'], [150, 98, ': 9,214.00'], [30, 130, 'Account Statement from 1 Nov 2026 to 30 Nov 2026'],
     [30, 215, 'Txn Date'], [80, 215, 'Value'], [130, 215, 'Description'], [270, 215, 'Ref No./Cheque'], [440, 215, 'Debit', R], [510, 215, 'Credit', R], [582, 215, 'Balance', R], [80, 225, 'Date'], [270, 225, 'No.']] : []) });
   pages.at(-1).push([30, 810, '**This is a computer generated statement and does not require a signature']);
   return makePdf(pages, 7);
@@ -85,7 +85,7 @@ export function sbiOld(rows, { step = 10, first = 'WDL TFR' } = {}) {
   let y = Infinity;
   for (const [i, r] of rows.entries()) {
     const { y: yr, m, d } = parts(r);
-    const lines = [/salary/i.test(r.payee) ? 'DEP TFR' : first, ...chunk(/salary/i.test(r.payee) ? `NEFT*ICIC0000001*N${ref(i)}*${r.payee}` : `UPI/${r.dir === 'out' ? 'DR' : 'CR'}/${ref(i)}/${r.payee}/YESB/pay.${i}@ybl/Payment`, 40)];
+    const lines = [/salary/i.test(r.payee) ? 'DEP TFR' : first, ...chunk(/salary/i.test(r.payee) ? `NEFT*TEST0000001*N${ref(i)}*${r.payee}` : `UPI/${r.dir === 'out' ? 'DR' : 'CR'}/${ref(i)}/${r.payee}/YESB/pay.${i}@ybl/Payment`, 40)];
     if (y + lines.length * step > 770) { pages.push([[30, 90, 'Txn Date'], [130, 90, 'Description'], [330, 90, 'Ref No./Cheque No.'], [440, 90, 'Debit', R], [510, 90, 'Credit', R], [582, 90, 'Balance', R]]); y = 110; }
     lines.forEach((s, k) => pages.at(-1).push([130, y + k * step, s]));
     pages.at(-1).push([30, y, `${d}/${m}/${yr}`], [r.dir === 'out' ? 440 : 510, y, money(r.amount), R], [582, y, money(r.balance), R]);

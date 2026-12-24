@@ -55,15 +55,15 @@ for (const first of ['WDL TFR', 'TRANSFER TO 4897690162092 -', 'SOMETHING NOBODY
 }
 
 test('the end of a long name on the next line still counts', async () => {
-  const r = { date: '2026-11-04', time: '10:05', payee: 'Sri Balaji Sweets and', via: 'Medicals', amount: 5000, dir: 'out' };
-  const pdf = made.makePdf([[[40, 90, 'Date'], [40, 110, 'Nov 04, 2026'], [140, 110, 'Paid to Sri Balaji Sweets and'], [420, 110, 'DEBIT'], [500, 110, '₹50'], [40, 120, '10:05 AM'], [140, 120, 'Medicals'], [140, 130, 'Transaction ID T26']]]);
+  const r = { date: '2026-11-04', time: '10:05', payee: 'Corner Sweets and', via: 'Medicals', amount: 5000, dir: 'out' };
+  const pdf = made.makePdf([[[40, 90, 'Date'], [40, 110, 'Nov 04, 2026'], [140, 110, 'Paid to Corner Sweets and'], [420, 110, 'DEBIT'], [500, 110, '₹50'], [40, 120, '10:05 AM'], [140, 120, 'Medicals'], [140, 130, 'Transaction ID T26']]]);
   const got = await readStatement(pdf);
   assert.equal(shopOf(got.rows[0].payee).cat, 'protected');
   assert.equal(got.rows[0].time, r.time);
 });
 
 test('a word typed in a bank transfer does not turn a person into a shop', async () => {
-  const notes = ['50100012345678-TPT-FOOD-SURESH KUMAR', 'MMT/IMPS/512345678901/Food/SURESH KU/HDFC0001', 'BIL/INFT/EFA1234567/Pizza money/SURESH KUMAR', 'SOMETHING NEW-SWIGGY MART-SURESH'];
+  const notes = ['50100012345678-TPT-FOOD-SURESH', 'MMT/IMPS/512345678901/Food/SURESH/TEST0000001', 'BIL/INFT/EFA1234567/Pizza money/SURESH', 'SOMETHING NEW-SWIGGY MART-SURESH'];
   let balance = 921400;
   const list = notes.map((note, i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', note, amount: 300000, dir: 'out', balance: (balance -= 300000) }));
   const got = await readStatement(made.iciciOld(list));

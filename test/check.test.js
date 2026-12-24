@@ -21,7 +21,7 @@ test('all twenty-four kept roasts pass, twelve in each language', () => {
 // Each of these was really written by the model on 25 Dec 2026, or is one word away from a line that was.
 const lies = [
   ['an invented total', 'saving-1', ['खाने के orders ₹19,000।', 'बचत ₹500।', 'इतना तो लोग tip में छोड़ देते हैं।'], /not in the facts/],
-  ['the total as the price of one order', 'late-0', ['Swiggy पे 3:07 AM का order। वो भी ₹6,196 का।', 'सिर्फ़ Swiggy करता है: "your order is on the way".'], /hour beside the total/],
+  ['the total as the price of one order', 'late-0', ['Swiggy पे 3:07 AM का order। वो भी ₹6,196 का।', 'सिर्फ़ Swiggy बताता है कि order निकल चुका है।'], /hour beside the total/],
   ['a total pinned on one shop', 'saving-1', ['Zomato से ₹16,331।', 'बचत ₹500।', 'इतना तो लोग tip में छोड़ देते हैं।'], /shop not in the facts/],
   ['the wrong hour', 'late-2', ['Swiggy पे 4:07 AM।', 'भूख map पे rider को zoom करके नहीं देखती।'], /not in the facts/],
   ['the right hour, wrong half of the day', 'late-2', ['Swiggy पे 3:07 PM।', 'भूख map पे rider को zoom करके नहीं देखती।'], /not in the facts/],

@@ -4,11 +4,11 @@ Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out
 
 Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
 
-> Swiggy से 3:07 AM। उस वक़्त दुनिया में कोई तुझे message नहीं करता। सिर्फ़ Swiggy करता है: "your order is on the way"।
+> ₹38 का smallest order। एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा। फिर मुस्कुराकर पकड़ा दिया। उसे सब पता था।
 
 ## How it works
 
-1. **The statement is read by our own code, in memory** (`src/statement.js`). It knows the layouts of HDFC, SBI, ICICI, PhonePe and Google Pay. Bank rows are proved against the running balance. A row that does not add up is left out, and its page is named.
+1. **The statement is read by our own code, in memory** (`src/statement.js`). It is modelled on the published column lists of HDFC, SBI, ICICI, PhonePe and Google Pay statements, and has not been tried on a real one yet. Bank rows are proved against the running balance. A row that does not add up is left out, and its page is named.
 2. **Code finds the patterns** (`src/facts.js`): orders after midnight, the same tea stall on 23 days, five subscriptions, the ₹500 saved beside the ₹16,331 eaten. Each one keeps the rows that prove it.
 3. **Some things are never joked about** (`src/shops.js`). Medicine, hospitals, loans, insurance, school fees, religious giving, funerals, betting and money sent to people are taken out before anything is written.
 4. **Sarvam 105B writes the roast** (`src/writer.js`). It gets one or two facts and one comic idea, and never the statement. The ideas in `src/ideas.js` were written beforehand, so the model builds on them and does not invent the joke from nothing.
