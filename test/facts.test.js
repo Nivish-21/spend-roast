@@ -105,3 +105,26 @@ test('the names companies print for themselves are still known', () => {
   for (const { shop } of SHOP_NAMES) assert.equal(shopOf(shop).shop, shop, shop);
   for (const [n, shop] of Object.entries(real)) assert.equal(shopOf(n).shop, shop, n);
 });
+
+test('a brand is known in one piece, in capitals, and split where a capital falls', () => {
+  const split = (s) => s.replace(/([a-z])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (a ? `${a} ${b}` : `${c} `)); // as the reader does for apps that lose their spaces
+  for (const { shop } of SHOP_NAMES) {
+    const run = shop.replaceAll(' ', '');
+    for (const n of [run, run.toUpperCase(), split(run), shop.toUpperCase()]) assert.equal(shopOf(n).shop, shop, n);
+  }
+});
+
+test('Blinkit and Nykaa are known by their company names', () => {
+  for (const n of ['Blinkit Commerce Private Limited', 'BLINK COMMERCE PVT LTD', 'Blinkit E-Commerce']) assert.equal(shopOf(n).shop, 'Blinkit', n);
+  for (const n of ['Nykaa E-Retail Pvt Ltd', 'NYKAA E RETAIL LTD', 'Nykaa Fashion Ltd', 'Nykaa Eretail']) assert.equal(shopOf(n).shop, 'Nykaa', n);
+  for (const n of ['E Kumar Nykaa', 'Nykaa E Das', 'Fashion Kumar']) assert.equal(shopOf(n).shop, null, n);
+});
+
+test('a ticket, a rented server and wallet money are not shopping or food', () => {
+  for (const n of ['Zomato Entertainment Pvt Ltd', 'ZOMATOENTERTAINMENT', 'Amazon Internet Services Pvt Ltd', 'Amazon Web Services', 'Amazon Payments India', 'Amazon Payment', 'Flipkart Payments Pvt Ltd', 'Swiggy Payments']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['Amazon Seller Services', 'Amazon Retail India', 'Flipkart Internet Pvt Ltd', 'Zomato Media Pvt Ltd']) assert.ok(FUN.has(shopOf(n).cat), n);
+});
+
+test('EatClub is found in a payment app that lost its spaces', () => {
+  for (const n of ['EatClub', 'Eat Club', 'EATCLUB BRANDS PVT LTD', 'Box8']) assert.equal(shopOf(n).shop, 'EatClub', n);
+});

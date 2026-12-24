@@ -19,24 +19,25 @@ const PROTECTED = [
 ];
 
 const SHOPS = [
-  [null, 'other', /dine ?out|zomato (pay|dining|district)/i], // a table booked, not food ordered in
+  [null, 'other', /dine ?out|zomato ?(pay|dining|district|entertainment)/i], // a table or a ticket booked, not food ordered in
+  [null, 'other', /amazon ?(internet|web) ?services?|(amazon|flipkart|swiggy|zomato|ola|uber) ?payments?\b/i], // rented servers, and money put in a wallet
   ["Domino's", 'dining', /domino'?s( pizza)?|jubilant food ?works?/i],
   ['KFC', 'dining', /^kfc$|\bkfc (india|restaurants?|outlet|store)\b/i],
   ["McDonald's", 'dining', /mc ?donald'?s/i],
-  ['Burger King', 'dining', /burger king/i],
-  ['Pizza Hut', 'dining', /pizza hut/i],
-  ['Barbeque Nation', 'dining', /barbeque nation/i],
+  ['Burger King', 'dining', /burger ?king/i],
+  ['Pizza Hut', 'dining', /pizza ?hut/i],
+  ['Barbeque Nation', 'dining', /barbeque ?nation/i],
   ['Swiggy Instamart', 'quick', /(swiggy ?)?instamart/i],
   ['Swiggy', 'food', /swiggy|bundl tech\w*/i],
   ['Zomato', 'food', /zomato|eternal(?= ltd| limited)/i],
-  ['EatClub', 'food', /eatclub|box8/i],
-  ['Blinkit', 'quick', /blinkit|grofers/i],
+  ['EatClub', 'food', /eat ?club|box ?8/i],
+  ['Blinkit', 'quick', /blink ?commerce|blinkit|grofers/i],
   ['Zepto', 'quick', /zepto|kiranakart/i],
   ['BigBasket', 'groceries', /big ?basket/i],
   ['Uber', 'cab', /\buber\b/i],
   ['Ola', 'cab', /^ola$|\bola ?cabs?\b|\bani tech\w*/i],
   ['Rapido', 'cab', /rapido|roppen/i],
-  ['Namma Yatri', 'cab', /namma yatri/i],
+  ['Namma Yatri', 'cab', /namma ?yatri/i],
   ['Netflix', 'sub', /netflix/i],
   ['Prime Video', 'sub', /(amazon ?)?prime ?video|amazon ?prime/i],
   ['JioHotstar', 'sub', /(jio|disney)?[ +]*hotstar/i],
@@ -44,13 +45,13 @@ const SHOPS = [
   ['YouTube Premium', 'sub', /(google ?)?you ?tube/i],
   ['SonyLIV', 'sub', /sony ?liv/i],
   ['ZEE5', 'sub', /\bzee5\b/i],
-  ['Apple Services', 'sub', /apple (services|media)|apple\.com( ?\/? ?bill)?|itunes/i],
-  ['ChatGPT', 'sub', /(openai\W*)?chatgpt|openai/i],
+  ['Apple Services', 'sub', /apple ?(services|media)|apple\.com( ?\/? ?bill)?|itunes/i],
+  ['ChatGPT', 'sub', /(open ?ai\W*)?chat ?gpt|open ?ai\b/i],
   ['Cult', 'gym', /^cult$|cult ?\.?fit|cure ?\.?fit/i],
-  ["Gold's Gym", 'gym', /\bgold'?s? gym\b/i],
-  ['Anytime Fitness', 'gym', /anytime fitness/i],
-  ['Snap Fitness', 'gym', /snap fitness/i],
-  ['Fitness First', 'gym', /fitness first/i],
+  ["Gold's Gym", 'gym', /\bgold'?s? ?gym\b/i],
+  ['Anytime Fitness', 'gym', /anytime ?fitness/i],
+  ['Snap Fitness', 'gym', /snap ?fitness/i],
+  ['Fitness First', 'gym', /fitness ?first/i],
   ['Amazon', 'shopping', /amazon/i],
   ['Flipkart', 'shopping', /flipkart/i],
   ['Myntra', 'shopping', /myntra/i],
@@ -58,7 +59,7 @@ const SHOPS = [
   ['Ajio', 'shopping', /\bajio\b/i],
   ['Nykaa', 'shopping', /nykaa/i],
   ['Starbucks', 'cafe', /(tata )?starbucks( coffee)?/i],
-  ['Third Wave Coffee', 'cafe', /third wave( coffee)?( roasters)?/i],
+  ['Third Wave Coffee', 'cafe', /third ?wave( ?coffee)?( ?roasters)?/i],
   ['Chaayos', 'cafe', /chaayos/i],
   ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
   ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox (cinemas?|leisure|movies)\b/i],
@@ -75,8 +76,9 @@ const BUSINESS = [
 
 // A brand's name inside a longer name is often somebody else: Green Apple Services, District by Zomato, Bhavani
 // Technologies. So nothing may be left over beside the brand but the words companies add to themselves.
-const COMPANY = new Set('india indian pvt private ltd limited llp inc co corp company technologies technology tech services service solutions systems internet online retail seller sellers marketplace designs design entertainment media digital foods food order orders store stores app com in www http https net fit membership subscription premium plus monthly renewal autopay mandate payment payments transportation trip trips ride rides cabs bv b v singapore pte upi bangalore bengaluru mumbai delhi gurgaon gurugram noida chennai hyderabad pune the by from to for'.split(' '));
-const onlyCompanyWords = (rest) => (rest.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => COMPANY.has(w));
+const COMPANY = new Set('india indian pvt private ltd limited llp inc co corp company technologies technology tech services service solutions systems internet online retail commerce fashion brands seller sellers marketplace designs design entertainment media digital foods food order orders store stores app com in www http https net fit membership subscription premium plus monthly renewal autopay mandate payment payments transportation trip trips ride rides cabs bv b v singapore pte upi bangalore bengaluru mumbai delhi gurgaon gurugram noida chennai hyderabad pune the by from to for'.split(' '));
+// "Nykaa E-Retail": the lone e is only a company's when retail or commerce follows it.
+const onlyCompanyWords = (rest) => (rest.toLowerCase().replace(/\be[ -]?(?=retail|commerce)/g, '').match(/[a-z]+/g) ?? []).every((w) => COMPANY.has(w));
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
 
