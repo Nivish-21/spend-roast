@@ -2,7 +2,7 @@
 // Order matters: protected things are caught first, so nothing below can ever make a joke of them.
 
 const PROTECTED = [
-  ['health', /\b(hospitals?|clinics?|pharm\w*|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
+  ['health', /\b(hospitals?|clinics?|pharm\w*|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
   ['debt', /\b(loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
   ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
   ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
@@ -29,7 +29,7 @@ const SHOPS = [
   ['Prime Video', 'sub', /prime ?video|amazon ?prime/i],
   ['JioHotstar', 'sub', /hotstar/i],
   ['Spotify', 'sub', /spotify/i],
-  ['YouTube Premium', 'sub', /youtube/i],
+  ['YouTube Premium', 'sub', /you ?tube/i],
   ['SonyLIV', 'sub', /sony ?liv/i],
   ['ZEE5', 'sub', /\bzee5\b/i],
   ['Apple Services', 'sub', /apple (services|media|\.com)|itunes/i],
@@ -67,7 +67,7 @@ export function shopOf(payee, dir = 'out') {
   for (const [why, re] of PROTECTED) if (re.test(text)) return { shop: null, cat: 'protected', why };
   if (dir === 'in') {
     if (/\b(salary|payroll|sal cr|stipend)\b/i.test(text)) return { shop: null, cat: 'salary' };
-    if (/\b(cashback|reward|refund|reversal)\b/i.test(text)) return { shop: null, cat: /refund|reversal/i.test(text) ? 'refund' : 'cashback' };
+    if (/\b(cashback|reward|refund|reversal)/i.test(text)) return { shop: null, cat: /refund|reversal/i.test(text) ? 'refund' : 'cashback' };
     return { shop: null, cat: 'income' };
   }
   if (/\bself\b/i.test(text)) return { shop: null, cat: 'self' };

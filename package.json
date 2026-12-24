@@ -4,8 +4,13 @@
   "private": true,
   "description": "Your bank statement, roasted out loud in Hinglish or Tamil. Ends with one cap for next month.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
   }
 }
