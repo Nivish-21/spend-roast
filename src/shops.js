@@ -1,0 +1,104 @@
+// Turns a payee line from a statement into { shop, cat }.
+// Order matters: protected things are caught first, so nothing below can ever make a joke of them.
+
+const PROTECTED = [
+  ['health', /\b(hospitals?|clinics?|pharm\w*|medic\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
+  ['debt', /\b(loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
+  ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
+  ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
+  ['school', /\b(schools?|college|university|vidyalaya\w*|tuitions?|fees?|academy|institute|byju\w*|exam\w*)\b/i],
+  ['funeral', /\b(funeral|cremat\w*|burial|cemetery|mortuary|shraddh|last rites)\b/i],
+  ['charity', /\b(ngo|foundation|relief fund|charit\w*|ketto|milaap|giveindia)\b/i],
+  ['betting', /\b(dream11|my11circle|rummy\w*|bet\w{0,3}|casino|lottery|poker\w*|mpl)\b/i],
+];
+
+const SHOPS = [
+  ['Swiggy Instamart', 'quick', /instamart/i],
+  ['Swiggy', 'food', /swiggy|bundl tech/i],
+  ['Zomato', 'food', /zomato|eternal ltd/i],
+  ["Domino's", 'food', /domino|jubilant food/i],
+  ['EatClub', 'food', /eatclub|box8/i],
+  ['Blinkit', 'quick', /blinkit|grofers/i],
+  ['Zepto', 'quick', /zepto|kiranakart/i],
+  ['BigBasket', 'quick', /big ?basket|bbnow/i],
+  ['Uber', 'cab', /\buber\b/i],
+  ['Ola', 'cab', /\bola ?(cabs|money)?\b|ani tech/i],
+  ['Rapido', 'cab', /rapido|roppen/i],
+  ['Namma Yatri', 'cab', /namma yatri/i],
+  ['Netflix', 'sub', /netflix/i],
+  ['Prime Video', 'sub', /prime ?video|amazon ?prime/i],
+  ['JioHotstar', 'sub', /hotstar/i],
+  ['Spotify', 'sub', /spotify/i],
+  ['YouTube Premium', 'sub', /youtube/i],
+  ['SonyLIV', 'sub', /sony ?liv/i],
+  ['ZEE5', 'sub', /\bzee5\b/i],
+  ['Apple Services', 'sub', /apple (services|media|\.com)|itunes/i],
+  ['ChatGPT', 'sub', /openai|chatgpt/i],
+  ['Cult', 'gym', /cult ?\.?fit|curefit/i],
+  ['the gym', 'gym', /\b(gym|fitness|gold'?s gym|anytime fit\w*|crossfit)\b/i],
+  ['Amazon', 'shopping', /amazon/i],
+  ['Flipkart', 'shopping', /flipkart/i],
+  ['Myntra', 'shopping', /myntra/i],
+  ['Meesho', 'shopping', /meesho/i],
+  ['Ajio', 'shopping', /\bajio\b/i],
+  ['Nykaa', 'shopping', /nykaa/i],
+  ['Starbucks', 'cafe', /starbucks/i],
+  ['Third Wave Coffee', 'cafe', /third wave/i],
+  ['Chaayos', 'cafe', /chaayos/i],
+  ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
+  ['PVR', 'outing', /\bpvr|inox\b/i],
+  ['the SIP', 'saving', /\b(sip|mutual fund|groww|zerodha|coin by|kuvera|ppf|recurring deposit|rd instal\w*)\b/i],
+  ['', 'bill', /\b(electricity|bescom|tneb|tangedco|bses|water board|gas|airtel|jio|vi postpaid|vodafone|bsnl|broadband|recharge|rent|maintenance|society|pg|hostel|petrol|fuel|hpcl|bpcl|indian ?oil|metro|irctc|fastag|tax)\b/i],
+];
+
+// A shop we do not know by name is only fair game when its own name says it is a business.
+// Anything else may be a person, and people are never joked about.
+const BUSINESS = [
+  ['cafe', /\b(tea|chai|coffee|cafe|juice|bakery|bakers|cakes?|ice ?cream|sweets|snacks|chaat|tiffin|darshini|canteen|parlour)\b/i],
+  ['outing', /\b(bar|pub|lounge|brew\w*|taproom|club|cinemas?|bowling|arcade)\b/i],
+  ['food', /\b(restaurant|biryani|hotel|dhaba|kitchen|foods?|pizza|burger|momos?|shawarma|mess|bhavan|grill)\b/i],
+  ['shop', /\b(stores?|mart|supermarket|traders|enterprises|kirana|provision|general|stationer\w*|salon|spa|retail|shop|stall|electronics|fashions?)\b/i],
+];
+
+const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
+
+export function shopOf(payee, dir = 'out') {
+  const text = String(payee);
+  for (const [why, re] of PROTECTED) if (re.test(text)) return { shop: null, cat: 'protected', why };
+  if (dir === 'in') {
+    if (/\b(salary|payroll|sal cr|stipend)\b/i.test(text)) return { shop: null, cat: 'salary' };
+    if (/\b(cashback|reward|refund|reversal)\b/i.test(text)) return { shop: null, cat: /refund|reversal/i.test(text) ? 'refund' : 'cashback' };
+    return { shop: null, cat: 'income' };
+  }
+  if (/\bself\b/i.test(text)) return { shop: null, cat: 'self' };
+  for (const [shop, cat, re] of SHOPS) if (re.test(text)) return { shop: shop || null, cat };
+  for (const [cat, re] of BUSINESS) if (re.test(text)) return { shop: titleCase(text), cat };
+  return { shop: null, cat: 'person' };
+}
+
+// Every brand the writer could name by habit, in the three scripts. The checker refuses one that is not in the facts.
+export const BRANDS = {
+  Swiggy: /swiggy|स्विगी|ஸ்விக்கி|ஸ்விகி/i,
+  Zomato: /zomato|ज़ोमैटो|जोमैटो|ஜொமாட்டோ|ஸொமேட்டோ|ஜொமேட்டோ/i,
+  Blinkit: /blinkit|ब्लिंकिट|பிளிங்கிட்/i,
+  Zepto: /zepto|ज़ेप्टो|जेप्टो|ஜெப்டோ/i,
+  'Swiggy Instamart': /instamart|इंस्टामार्ट|இன்ஸ்டாமார்ட்/i,
+  BigBasket: /big ?basket/i,
+  Uber: /\buber\b|उबर|ऊबर|ஊபர்|உபர்/i,
+  Ola: /\bola\b|(?<!\p{L})ओला(?!\p{L})|ஓலா/iu,
+  Rapido: /rapido|रैपिडो|ராபிடோ/i,
+  Netflix: /netflix|नेटफ्लिक्स|நெட்ஃபிளிக்ஸ்|நெட்பிளிக்ஸ்/i,
+  'Prime Video': /\bprime\b|प्राइम|பிரைம்/i,
+  JioHotstar: /hotstar|हॉटस्टार|ஹாட்ஸ்டார்/i,
+  Spotify: /spotify|स्पॉटिफाई|ஸ்பாட்டிஃபை/i,
+  'YouTube Premium': /youtube|यूट्यूब|யூடியூப்/i,
+  Amazon: /amazon|अमेज़न|अमेज़ॉन|அமேசான்/i,
+  Flipkart: /flipkart|फ्लिपकार्ट|பிளிப்கார்ட்/i,
+  Myntra: /myntra|मिंत्रा|மிந்த்ரா/i,
+  Cult: /\bcult\b|कल्ट|கல்ட்/i,
+  Starbucks: /starbucks|स्टारबक्स|ஸ்டார்பக்ஸ்/i,
+  "Domino's": /domino|डोमिनो|டோமினோ/i,
+  OYO: /\boyo\b|ओयो/i,
+  Paytm: /paytm|पेटीएम/i,
+  PhonePe: /phonepe|फोनपे/i,
+};

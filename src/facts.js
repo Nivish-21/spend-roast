@@ -1,0 +1,161 @@
+// The facts a roast may stand on. Pure code: rows in, facts out, each with the rows that prove it.
+// A row: { date: 'YYYY-MM-DD', time: 'HH:MM' or null, payee, amount: paise, dir: 'out' | 'in' }
+import { shopOf } from './shops.js';
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing', 'shop']);
+const LATE_FROM = 0;
+const LATE_TO = 5; // up to 04:59
+
+const sum = (rows) => rows.reduce((t, r) => t + r.amount, 0);
+const weekday = (date) => DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+const hourOf = (r) => (r.time ? Number(r.time.slice(0, 2)) : null);
+const uniq = (xs) => [...new Set(xs)];
+const by = (rows, key) => Map.groupBy(rows, key);
+const rupees = (paise) => Math.floor(paise / 100); // a roast speaks whole rupees and never rounds up
+const inr = (paise) => `₹${rupees(paise).toLocaleString('en-IN')}`;
+const top = (map, score) => [...map].sort((a, b) => score(b[1]) - score(a[1]))[0];
+
+// Numbers a fact lets the writer say. unit is what the checker will look for beside the number.
+const n = (value, unit) => ({ value, unit });
+
+export function tag(rows) {
+  return rows.map((r, i) => ({ ...r, i, ...shopOf(r.payee, r.dir) }));
+}
+
+export function findFacts(rawRows) {
+  const rows = tag(rawRows);
+  const out = rows.filter((r) => r.dir === 'out');
+  const fun = out.filter((r) => FUN.has(r.cat));
+  const of = (...cats) => fun.filter((r) => cats.includes(r.cat));
+  const facts = [];
+  const add = (id, sting, say, numbers, proof, extra = {}) =>
+    facts.push({ id, sting, say, numbers, shops: uniq(proof.map((r) => r.shop).filter(Boolean)), days: [], proof: proof.map((r) => r.i), ...extra });
+
+  const food = of('food');
+  const quick = of('quick');
+  const ordered = [...food, ...quick];
+
+  if (food.length >= 6) {
+    const shops = [...by(food, (r) => r.shop)].sort((a, b) => b[1].length - a[1].length).slice(0, 2).map(([s]) => s);
+    add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops, slots: { orders: food.length } });
+  }
+
+  // Only rows that print a time can prove a late night. A bank PDF has none, so it can never claim one.
+  const late = ordered.filter((r) => r.time && hourOf(r) >= LATE_FROM && hourOf(r) < LATE_TO);
+  if (late.length >= 4) {
+    const last = late.reduce((a, b) => (b.time > a.time ? b : a));
+    const [h, m] = last.time.split(':').map(Number);
+    const clock = `${h === 0 ? 12 : h}:${String(m).padStart(2, '0')}`;
+    add('late', 10, [`${late.length} orders were placed after midnight this month.`, `The latest of those nights, the order was placed at ${clock} AM, from ${last.shop}.`],
+      [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { night: true, slots: { late: late.length, clock: `${clock} AM` } });
+  }
+
+  const regular = top(by(of('cafe', 'shop', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
+  if (regular) {
+    const [shop, visits] = regular;
+    const days = uniq(visits.map((r) => r.date)).length;
+    if (days >= 8) add('regular', 7, [`Paid ${shop} on ${days} different days this month.`], [n(days, 'days'), n(rupees(sum(visits)), 'rupees')], visits, { slots: { shop, days } });
+  }
+
+  const subs = of('sub');
+  const subShops = uniq(subs.map((r) => r.shop));
+  if (subShops.length >= 3) {
+    add('subs', 7, [`Paid for ${subShops.length} subscriptions this month: ${subShops.join(', ')}.`],
+      [n(subShops.length, 'subscriptions'), n(rupees(sum(subs)), 'rupees')], subs, { slots: { subs: subShops.length } });
+  }
+
+  // "You never go" cannot be proved from a statement. "You paid the gym and ordered in the same day" can.
+  const gym = of('gym')[0];
+  if (gym) {
+    const same = ordered.filter((r) => r.date === gym.date);
+    if (same.length) {
+      const where = gym.shop === 'the gym' ? 'the gym' : `${gym.shop} (a gym)`;
+      add('gym', 9, [`Paid ${where} ${inr(gym.amount)} on a ${weekday(gym.date)}. The same day, ordered in from ${uniq(same.map((r) => r.shop)).join(' and ')}.`],
+        [n(rupees(gym.amount), 'rupees'), n(same.length, 'orders'), n(rupees(sum(same)), 'rupees')], [gym, ...same], { days: [weekday(gym.date)], slots: { fee: inr(gym.amount) } });
+    }
+  }
+
+  const small = fun.filter((r) => r.amount < 100_00);
+  if (small.length >= 15) {
+    add('small', 5, [`${small.length} tiny payments this month.`, `Together the tiny payments came to ${inr(sum(small))}.`], [n(small.length, 'payments'), n(100, 'rupees'), n(rupees(sum(small)), 'rupees')], small, { slots: { small: small.length, total: inr(sum(small)) } });
+  }
+
+  const salary = rows.find((r) => r.cat === 'salary');
+  if (salary && Number(salary.date.slice(8)) <= 7) {
+    const early = out.filter((r) => r.date >= salary.date && r.date.slice(0, 7) === salary.date.slice(0, 7) && Number(r.date.slice(8)) <= 10 && r.cat !== 'self');
+    const share = Math.floor((sum(early) * 100) / salary.amount);
+    // Rent, medicine, loans and family are nobody's joke, so their own fun spending has to be a real part of it.
+    const own = early.filter((r) => FUN.has(r.cat));
+    if (share >= 50 && share <= 100 && sum(own) * 5 >= sum(early)) add('salary', 8, [`By the 10th, ${share}% of the salary was gone.`], [n(share, 'percent'), n(10, 'date')], [salary, ...early], { shops: [], salary: true, slots: { share: `${share}%` } });
+  }
+
+  const dates = uniq(rows.map((r) => r.date)).sort();
+  if (dates.length) {
+    const all = [];
+    for (let d = new Date(`${dates[0]}T00:00:00Z`), end = new Date(`${dates.at(-1)}T00:00:00Z`); d <= end; d = new Date(+d + 864e5)) all.push(d.toISOString().slice(0, 10));
+    const isWeekend = (d) => ['Saturday', 'Sunday'].includes(weekday(d));
+    const spend = fun.filter((r) => !['sub', 'gym'].includes(r.cat));
+    const we = all.filter(isWeekend).length;
+    const wd = all.length - we;
+    if (we >= 4 && wd >= 10) {
+      const wePer = sum(spend.filter((r) => isWeekend(r.date))) / we;
+      const wdPer = sum(spend.filter((r) => !isWeekend(r.date))) / wd;
+      if (wePer >= 2 * wdPer && wdPer > 0) {
+        add('weekend', 6, [`A normal weekday costs ${inr(wdPer)}.`, `A weekend day costs ${inr(wePer)}.`], [n(rupees(wdPer), 'rupees'), n(rupees(wePer), 'rupees')], spend.filter((r) => isWeekend(r.date)), { shops: [], weekend: true, slots: { we: inr(wePer), wd: inr(wdPer) } });
+      }
+    }
+  }
+
+  const burst = top(by(quick, (r) => r.date), (g) => g.length);
+  if (burst && burst[1].length >= 3) {
+    const [date, g] = burst;
+    const least = g.reduce((a, b) => (b.amount < a.amount ? b : a));
+    add('burst', 9, [`On one ${weekday(date)}, placed ${g.length} separate quick-delivery orders.`, `The smallest order that ${weekday(date)} was ${inr(least.amount)}.`],
+      [n(g.length, 'orders'), n(rupees(least.amount), 'rupees')], g, { days: [weekday(date)], slots: { burst: g.length, least: inr(least.amount), day: weekday(date) } });
+  }
+
+  const saved = out.filter((r) => r.cat === 'saving');
+  if (saved.length && food.length && sum(food) >= 5 * sum(saved)) {
+    add('saving', 9, [`Saved ${inr(sum(saved))} this month.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: uniq(food.map((r) => r.shop)).slice(0, 2), saving: true, slots: { saved: inr(sum(saved)), food: inr(sum(food)) } });
+  }
+
+  const cashback = rows.filter((r) => r.cat === 'cashback');
+  if (cashback.length && sum(fun) > 100 * sum(cashback)) {
+    add('cashback', 8, [`Earned ${inr(sum(cashback))} cashback all month.`, `Spent ${inr(sum(fun))} on things they did not need.`], [n(rupees(sum(cashback)), 'rupees'), n(rupees(sum(fun)), 'rupees')], cashback, { shops: [], slots: { back: inr(sum(cashback)), fun: inr(sum(fun)) } });
+  }
+
+  const cabs = of('cab');
+  if (cabs.length >= 8) {
+    const least = cabs.reduce((a, b) => (b.amount < a.amount ? b : a));
+    add('cabs', 6, [`Took ${cabs.length} cab or bike rides.`, `The cheapest ride was ${inr(least.amount)}.`],
+      [n(cabs.length, 'rides'), n(rupees(sum(cabs)), 'rupees'), n(rupees(least.amount), 'rupees')], cabs, { slots: { rides: cabs.length, least: inr(least.amount) } });
+  }
+
+  return facts.sort((a, b) => b.sting - a.sting);
+}
+
+// The habit as people say it, for the lines that are spoken.
+const CAP_SPOKEN = {
+  hinglish: { food: 'खाने के orders', quick: 'quick delivery', cab: 'cabs', cafe: 'चाय-नाश्ता', shopping: 'online shopping', outing: 'बाहर घूमना' },
+  tamil: { food: 'food orders', quick: 'quick delivery', cab: 'cabs', cafe: 'டீ, snacks', shopping: 'online shopping', outing: 'outing' },
+};
+const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs', cafe: 'tea and snacks', shopping: 'online shopping', outing: 'going out' };
+
+// One cap for next month, from their own biggest avoidable habit: half of what it cost, to the nearest ₹100 below.
+export function findCap(rawRows) {
+  const fun = tag(rawRows).filter((r) => r.dir === 'out' && CAP_NAMES[r.cat]);
+  const biggest = top(by(fun, (r) => r.cat), sum);
+  if (!biggest || sum(biggest[1]) < 1000_00) return null;
+  const [cat, rows] = biggest;
+  const spent = sum(rows);
+  const cap = Math.floor(spent / 2 / 100_00) * 100;
+  const yearly = Math.floor((spent * 12) / 100_000) * 1000; // whole thousands, rounded down: "more than" stays true
+  return {
+    cat, name: CAP_NAMES[cat], spoken: { hinglish: CAP_SPOKEN.hinglish[cat], tamil: CAP_SPOKEN.tamil[cat] }, spent: rupees(spent), cap, saves: rupees(spent) - cap, yearly,
+    capSay: `Cap for next month: ${inr(cap * 100)} on ${CAP_NAMES[cat]}.`,
+    worrySay: `At this pace, ${CAP_NAMES[cat]} eats more than ${inr(yearly * 100)} in a year.`,
+    numbers: [n(cap, 'rupees'), n(yearly, 'rupees')],
+    proof: rows.map((r) => r.i),
+  };
+}
