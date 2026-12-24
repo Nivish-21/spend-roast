@@ -1,0 +1,7 @@
+node_modules/
+.data/
+.env*
+.done-gate/
+*.pdf
+!samples/**/*.pdf
+.DS_Store

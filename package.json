@@ -1,0 +1,11 @@
+{
+  "name": "spend-roast",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your bank statement, roasted out loud in Hinglish or Tamil. Ends with one cap for next month.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
