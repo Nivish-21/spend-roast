@@ -131,3 +131,44 @@ test('in its own thread: the same answer, the same refusals, and a clock that re
   await assert.rejects(readSafely(Buffer.from('nope')), (e) => e.code === 'not-pdf');
   await assert.rejects(readSafely(made.hdfc(rows), undefined, 1), (e) => e.code === 'too-slow');
 });
+
+test('mixed months, SBI and ICICI: a payment is never given another one\'s shop', async () => {
+  let n = 11;
+  const random = () => (n = (n * 48271) % 2147483647) / 2147483647;
+  const others = [['ATM WDL', 'ATM CASH 6071 SAMPLE BRANCH'], ['DIRECT DR', 'ACHDr TEST0000001 SOME FUND'], ['INTEREST CREDIT'], ['WDL TFR', 'INB transfer to self'], ['CHARGES SMS']];
+  const icici = [['ATM/CASH WDL/4412', 'SAMPLE BRANCH'], ['ACH/SOME FUND/4412', 'REF 1'], ['Int.Pd:01-08-2026 to 31-10-2026']];
+  const shops = ['Swiggy', 'City Hospital', 'Apollo Pharmacy', 'Zomato', 'Uber', 'Blinkit', 'Suresh', 'Netflix'];
+  let blank = 0;
+  let all = 0;
+  for (const bank of ['sbi', 'icici']) for (let k = 0; k < 150; k++) {
+    let balance = 9000000;
+    const list = Array.from({ length: 6 + Math.floor(random() * 60) }, (_, i, kinds = bank === 'sbi' ? others : icici) => {
+      const amount = 100 * (10 + Math.floor(random() * 900));
+      const says = random() < 0.3 ? kinds[Math.floor(random() * kinds.length)] : null;
+      return { date: `2026-11-${String(1 + Math.floor(i / 3)).padStart(2, '0')}`, payee: says ? 'none' : shops[Math.floor(random() * shops.length)], ...(says && { says }), amount, dir: 'out', balance: (balance -= amount) };
+    });
+    const got = await readStatement(made.mixed(list, bank, { gap: Math.floor(random() * 6) }));
+    assert.equal(got.rows.length, list.length);
+    got.rows.forEach((r, i) => {
+      const want = shopOf(list[i].payee).shop;
+      const is = shopOf(r.payee).shop;
+      all++;
+      if (is === null && want !== null) {
+        blank++;
+        assert.ok(got.unread > 0, 'a payment left blank has to be reported');
+      }
+      else assert.equal(is, want, `${bank} month ${k} row ${i}`);
+    });
+  }
+  assert.ok(blank / all < 0.03, `${blank} of ${all} left blank`);
+});
+
+test('a card bill or a loan paid in an app is a debt, whatever shop is on the card', async () => {
+  const line = (says, i) => ({ date: '2026-11-04', time: '10:05', payee: 'x', says, amount: 2400000 + i, dir: 'out' });
+  const bills = ['Paid to Amazon Pay ICICI Credit Card', 'Credit card bill paid Amazon Pay ICICI', 'Loan EMI paid to Flipkart', 'Paid to AMAZON PAY LATER', 'Paid to AMAZONPAYLATER', 'Paid to FLIPKARTPAYLATER', 'Paid to AMAZONPHARMACY', 'Paid to Flipkart Axis Bank', 'Paid to Swiggy HDFC Card', 'Paid to Amazon Pay'];
+  const got = await readStatement(made.phonepe(bills.map(line)));
+  assert.equal(got.rows.length + got.unread, bills.length);
+  for (const r of got.rows) assert.ok(['protected', 'person'].includes(shopOf(r.payee).cat), r.payee);
+  const real = await readStatement(made.phonepe([line('Paid to Amazon', 1), line('Paid to Swiggy', 2)].map((r) => ({ ...r, via: 'Paid by HDFC Bank RuPay Credit Card 1234' }))));
+  assert.deepEqual(real.rows.map((r) => shopOf(r.payee).shop).sort(), ['Amazon', 'Swiggy']);
+});

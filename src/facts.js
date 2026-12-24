@@ -23,6 +23,9 @@ export function tag(rows) {
   return rows.map((r, i) => ({ ...r, i, ...shopOf(r.payee, r.dir) }));
 }
 
+// One big payment among small ones is a purchase, not a habit. A year of it or a cap on it would be nonsense.
+const isHabit = (rows) => rows.length >= 4 && 2 * Math.max(...rows.map((r) => r.amount)) <= sum(rows);
+
 // Something sent back and refunded in full was not spent.
 function withoutReturns(rows) {
   const gone = new Set();
@@ -39,6 +42,7 @@ export function findFacts(rawRows) {
   const out = rows.filter((r) => r.dir === 'out');
   const fun = out.filter((r) => FUN.has(r.cat));
   const of = (...cats) => fun.filter((r) => cats.includes(r.cat));
+  const oneOff = [...by(fun, (r) => r.cat).values()].some((g) => g.length > 1 && !isHabit(g) && sum(g) * 4 > sum(fun));
   const facts = [];
   // shops: the names a roast may say. A total that spans shops names none, or "₹16,331 at one of them" gets through.
   const add = (id, sting, say, numbers, proof, extra = {}) =>
@@ -48,12 +52,12 @@ export function findFacts(rawRows) {
   const quick = of('quick');
   const ordered = [...food, ...quick];
 
-  if (food.length >= 6) {
+  if (food.length >= 6 && isHabit(food)) {
     add('food', 6, [`Ordered food in ${food.length} times.`, `Food orders cost ${inr(sum(food))}.`], [n(food.length, 'orders'), n(rupees(sum(food)), 'rupees')], food, { shops: [], slots: { orders: food.length } });
   }
 
   const bought = of('shopping');
-  if (bought.length >= 6) {
+  if (bought.length >= 6 && isHabit(bought)) {
     add('shopping', 8, [`Placed ${bought.length} online shopping orders.`, `Online shopping cost ${inr(sum(bought))}.`],
       [n(bought.length, 'orders'), n(rupees(sum(bought)), 'rupees')], bought, { shops: [], slots: { orders: bought.length, total: inr(sum(bought)) } });
   }
@@ -103,7 +107,7 @@ export function findFacts(rawRows) {
     // Only their own fun spending counts. Rent, medicine, loans and family are nobody's joke, not even inside a total.
     const early = fun.filter((r) => r.date >= salary.date && r.date.slice(0, 7) === salary.date.slice(0, 7) && Number(r.date.slice(8)) <= 10);
     const share = Math.floor((sum(early) * 100) / salary.amount);
-    if (share >= 25 && share <= 100) add('salary', 8, [`By the 10th, ${share}% of the salary had gone on things they did not need.`], [n(share, 'percent'), n(10, 'date')], early, { shops: [], salary: true, slots: { share: `${share}%` } });
+    if (!oneOff && share >= 25 && share <= 100) add('salary', 8, [`By the 10th, ${share}% of the salary had gone on things they did not need.`], [n(share, 'percent'), n(10, 'date')], early, { shops: [], salary: true, slots: { share: `${share}%` } });
   }
 
   const dates = uniq(rows.map((r) => r.date)).sort();
@@ -117,7 +121,7 @@ export function findFacts(rawRows) {
     if (we >= 4 && wd >= 10) {
       const wePer = sum(spend.filter((r) => isWeekend(r.date))) / we;
       const wdPer = sum(spend.filter((r) => !isWeekend(r.date))) / wd;
-      if (spend.length >= 20 && wePer >= 500_00 && wePer >= 2 * wdPer && wdPer > 0) {
+      if (spend.length >= 20 && !oneOff && wePer >= 500_00 && wePer >= 2 * wdPer && wdPer > 0) {
         add('weekend', 6, [`A normal weekday costs ${inr(wdPer)}.`, `A weekend day costs ${inr(wePer)}.`], [n(rupees(wdPer), 'rupees'), n(rupees(wePer), 'rupees')], spend.filter((r) => isWeekend(r.date)), { shops: [], weekend: true, slots: { we: inr(wePer), wd: inr(wdPer) } });
       }
     }
@@ -132,12 +136,12 @@ export function findFacts(rawRows) {
   }
 
   const saved = out.filter((r) => r.cat === 'saving');
-  if (saved.length && food.length && sum(food) >= 5 * sum(saved)) {
+  if (saved.length && isHabit(food) && sum(food) >= 5 * sum(saved)) {
     add('saving', 9, [`Saved ${inr(sum(saved))} this month.`, `Spent ${inr(sum(food))} on ordering food.`], [n(rupees(sum(saved)), 'rupees'), n(rupees(sum(food)), 'rupees')], [...saved, ...food], { shops: [], saving: true, slots: { saved: inr(sum(saved)), food: inr(sum(food)) } });
   }
 
   const cashback = rows.filter((r) => r.cat === 'cashback');
-  if (cashback.length && sum(fun) > 100 * sum(cashback)) {
+  if (cashback.length && !oneOff && sum(fun) > 100 * sum(cashback)) {
     add('cashback', 8, [`Earned ${inr(sum(cashback))} cashback all month.`, `Spent ${inr(sum(fun))} on things they did not need.`], [n(rupees(sum(cashback)), 'rupees'), n(rupees(sum(fun)), 'rupees')], cashback, { shops: [], slots: { back: inr(sum(cashback)), fun: inr(sum(fun)) } });
   }
 
@@ -165,7 +169,7 @@ const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs',
 // One cap for next month, from their own biggest avoidable habit: half of what it cost, to the nearest ₹100 below.
 export function findCap(rawRows) {
   const fun = withoutReturns(tag(rawRows)).filter((r) => r.dir === 'out' && CAP_NAMES[r.cat]);
-  const biggest = top(by(fun, (r) => r.cat), sum);
+  const biggest = top(new Map([...by(fun, (r) => r.cat)].filter(([, g]) => isHabit(g))), sum);
   if (!biggest || sum(biggest[1]) < 1000_00) return null;
   const [cat, rows] = biggest;
   const spent = sum(rows);

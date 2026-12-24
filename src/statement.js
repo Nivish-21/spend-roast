@@ -60,10 +60,13 @@ const FOOTER = /statement summary|opening balance|closing balance|page (no|\d)|c
 
 const OPENS = /^(gib|sms|upi|neft|imps|rtgs|mmt|ach|nach|pos|ecom|vps|vsi|vin|bil|inf|inft|cms|eba|atm|cash|chq|clg|int|to transfer|by transfer|\d{8,}-tpt)\b/i;
 
-// Some banks print the narration from the dated line down, some start it above. Between two dated rows nothing says whose a
-// line is, so both readings are tried on the whole file. In the right one every row has its own payment and only one.
-function withNarration(rows, loose) {
+// HDFC and SBI print the narration from the dated line down. A "Particulars" or "Remarks" table (ICICI) may start it above,
+// and nothing on the page says whose a line is, so there both readings are tried on the whole file. The wrong one gives
+// itself away: some row ends up with two UPI payments, or a payment is left over at the top with no row.
+const IS_UPI = /^upi\b/i;
+function withNarration(rows, loose, mayStartAbove) {
   const below = rows.map((r) => [...r.own, ...r.tail]);
+  if (!mayStartAbove) return { rows: rows.map((r, i) => ({ ...r, parts: below[i] })), unsure: 0 };
   const above = rows.map((r) => [...r.own]);
   rows.forEach((r, i) => {
     const next = rows[i + 1];
@@ -72,10 +75,17 @@ function withNarration(rows, loose) {
     if (from >= 0) above[i + 1].unshift(...r.tail.slice(from));
   });
   if (rows.length && !OPENS.test(rows[0].own[0] ?? '')) above[0].unshift(...loose);
-  const fit = (way) => way.filter((parts) => parts.filter((p) => OPENS.test(p)).length === 1).length;
-  const [a, b] = [fit(above), fit(below)];
-  // No reading fits better: a row they agree on keeps its words, and one they do not is nobody's.
-  return rows.map((r, i) => ({ ...r, parts: a > b ? above[i] : b > a || above[i].join() === below[i].join() ? below[i] : [] }));
+  const doubles = (way) => way.filter((parts) => parts.filter((p) => IS_UPI.test(p)).length > 1).length;
+  const a = doubles(above);
+  const b = doubles(below) + loose.filter((p) => OPENS.test(p)).length;
+  let unsure = 0;
+  const read = rows.map((r, i) => {
+    if (a !== b) return { ...r, parts: a < b ? above[i] : below[i] };
+    if (above[i].join() === below[i].join()) return { ...r, parts: below[i] };
+    unsure++; // neither reading is better, so this payment is nobody's, and the screen is told
+    return { ...r, parts: [] };
+  });
+  return { rows: read, unsure };
 }
 
 function bankRows(lines) {
@@ -126,7 +136,9 @@ function bankRows(lines) {
       }
     }
   }
-  return { rows: withNarration(rows, loose), opening, unread };
+  const table = lines.slice(at, at + 3).map((l) => l.text).join(' ');
+  const read = withNarration(rows, loose, /particulars|remarks/i.test(table));
+  return { rows: read.rows, opening, unread: unread + read.unsure };
 }
 
 // Which side of the ledger a number stands on is read from its column, then proved by the balance.
@@ -234,7 +246,9 @@ function appRows(lines) {
     const near = after?.page === b.lines[on].page && b.lines[on].y - after.y < 20;
     const more = near ? after.cells.find((c) => Math.abs(c.x - at.x) < 4 && !DETAIL.test(c.s))?.s ?? '' : '';
     const name = spaced(who[2].replace(/\s*(debit|credit)\b.*$/i, '').replace(/\s*(₹|inr).*$/i, '').trim() + (more ? ` ${more}` : ''));
-    const label = /self/i.test(who[1]) ? 'Self transfer' : /recharge|bill|refund|cashback/i.test(who[1]) ? `${who[1]} ${name}` : name;
+    // Looked at whole, before anything is trimmed: "Amazon Pay ICICI Credit Card" is a debt, "Amazon" is a shop.
+    const whole = `${at.s} ${more}`;
+    const label = shopOf(whole).cat === 'protected' ? whole : /self/i.test(who[1]) ? 'Self transfer' : /recharge|bill|refund|cashback/i.test(who[1]) ? `${who[1]} ${name}` : name;
     rows.push({ date: b.date, time: timeIn(text), payee: label, amount, dir: isIn ? 'in' : 'out' });
   }
   return { rows, unread: unread + shortOf(lines, rows) };

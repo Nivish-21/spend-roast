@@ -7,3 +7,5 @@
 - Text we do not recognise is not a shop. Broken assumption: the leftover words in a bank narration name the payee. Guarded by the transfer test in test/statement.test.js.
 - A fix for one bank broke another. Broken assumption: a line that opens a payment belongs to the row below. Nothing on the page says whose it is, so both readings are now scored over the whole file. Guarded by the SBI and ICICI layout tests.
 - "Store" and "Mart" do not say what is sold. A drug store got in that way. Only names that say they sell a treat may be joked about. Guarded by the list in test/facts.test.js.
+- Trimming a name before checking it hides what it was: "Amazon Pay ICICI Credit Card" became "Amazon". The off-limits check now runs first, on the whole text. Guarded by the card bill test in test/statement.test.js.
+- Test months made only of UPI payments stayed green while real mixes failed. The reader is now tested on 300 random months with cash, interest and fund debits in them.

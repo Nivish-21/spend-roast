@@ -42,6 +42,12 @@ test('nothing protected, and no named person, ever reaches a fact', () => {
   assert.equal(findCap(month), null);
 });
 
+test('one big purchase does not become a habit, a yearly figure or a cap', () => {
+  const month = [...Array.from({ length: 6 }, (_, i) => row(day(i + 1), 'Amazon', 300)), row(day(9), 'Amazon', 24000), ...Array.from({ length: 7 }, (_, i) => row(day(i + 12), 'Swiggy', 400))];
+  assert.ok(!findFacts(month).some((f) => f.id === 'shopping'));
+  assert.equal(findCap(month).cat, 'food');
+});
+
 test('a clean month gives no facts rather than invented ones', () => {
   assert.deepEqual(findFacts([row(day(1), 'Swiggy', 300), row(day(9), 'Uber', 120), row(day(20), 'Netflix', 199)]), []);
   assert.deepEqual(findFacts([]), []);

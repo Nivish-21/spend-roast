@@ -1,9 +1,12 @@
 // Turns a payee line from a statement into { shop, cat }.
 // Order matters: protected things are caught first, so nothing below can ever make a joke of them.
 
+// Matched with every space taken out as well: apps and UPI addresses print AMAZONPAYLATER in one piece.
+const PROTECTED_RUN = /paylater|postpaid|creditcard|personalloan|homeloan|carloan|goldloan|loanemi|emipayment|pharmac|hospital|clinic|medicals|insurance|donation|crematori/i;
+
 const PROTECTED = [
   ['health', /\b(hospitals?|clinics?|pharm\w*|aushadh\w*|ayurved\w*|homeo\w*|dispensary|surgical\w*|optic\w*|eye ?care|lens\w*|hearing|maternity|fertility|scans?|x-?ray|blood|health\w*|wellness|drugs?|dawa\w*|davakhana|medi(?!a\b|um|tat|terr|ev)\w*|chemists?|druggists?|apollo|medplus|netmeds|1mg|diagnostics?|patholog\w*|labs?|dental|dentist|doctor|dr\.? (?=[a-z])|physio\w*|nursing|ivf|therap\w*|counsell\w*|psych\w*)\b/i],
-  ['debt', /\b(pay ?later|postpaid|bnpl|mortgage|pawn\w*|chit ?funds?|micro ?fin\w*|capital|mpokket|stashfin|kissht|zest ?money|early ?salary|loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred(?! ?it)|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
+  ['debt', /\b(amazon ?p(ay)?|(flipkart|swiggy|myntra|zomato|tata ?neu|ola|ajio)[ -]*(axis|sbi|hdfc|icici|kotak|bank|card)\w*|cards? ?(bill|payment|due)|pay ?later|postpaid|bnpl|mortgage|pawn\w*|chit ?funds?|micro ?fin\w*|capital|mpokket|stashfin|kissht|zest ?money|early ?salary|loans?|emi|finance|finserv|fincorp|nbfc|lending|credit ?card|cred(?! ?it)|bajaj fin\w*|muthoot|manappuram|kreditbee|navi|moneyview|slice|lazypay|simpl|overdraft|penal\w*|bounce)\b/i],
   ['insurance', /\b(insurance|lic|policy ?bazaar|premium due|acko)\b/i],
   ['faith', /\b(mandir|temple|devasthanam?|church|cathedral|masjid|mosque|dargah|gurudwara|gurdwara|trust|donat\w*|zakat|tithe|pooja|puja|iskcon|ashram|seva)\b/i],
   ['school', /\b(schools?|college|university|vidyalaya\w*|tuitions?|play ?schools?|pre ?schools?|nursery|kindergarten|creche|day ?care|madrasa\w*|fees?|academy|institute|byju\w*|exam\w*)\b/i],
@@ -65,6 +68,7 @@ const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCas
 export function shopOf(payee, dir = 'out') {
   const text = String(payee);
   for (const [why, re] of PROTECTED) if (re.test(text)) return { shop: null, cat: 'protected', why };
+  if (PROTECTED_RUN.test(text.replace(/[^a-z]/gi, ''))) return { shop: null, cat: 'protected', why: 'run' };
   if (dir === 'in') {
     if (/\b(salary|payroll|sal cr|stipend)\b/i.test(text)) return { shop: null, cat: 'salary' };
     if (/\b(cashback|reward|refund|reversal)/i.test(text)) return { shop: null, cat: /refund|reversal/i.test(text) ? 'refund' : 'cashback' };

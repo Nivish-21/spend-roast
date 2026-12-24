@@ -94,6 +94,24 @@ export function sbiOld(rows, { step = 10, first = 'WDL TFR' } = {}) {
   return makePdf(pages, 7);
 }
 
+/** A month with more than UPI in it. says: the narration's lines, and the row the amounts stand beside. */
+export function mixed(rows, bank, { step = 10, gap = 0 } = {}) {
+  const sbi = bank === 'sbi';
+  const pages = [];
+  let y = Infinity;
+  for (const [i, r] of rows.entries()) {
+    const { y: yr, m, d } = parts(r);
+    const upi = `UPI/${sbi ? `DR/${ref(i)}/${r.payee}/YESB` : `${r.payee}/pay.${i}@ybl/Payment/YES BANK/${ref(i)}`}/Pay`;
+    const says = r.says ?? (sbi ? ['WDL TFR', upi] : chunk(upi, 30));
+    const on = sbi ? 0 : Math.min(1, says.length - 1);
+    if (y + says.length * step > 770) { pages.push([[30, 90, sbi ? 'Txn Date' : 'DATE'], [150, 90, sbi ? 'Description' : 'PARTICULARS'], [440, 90, 'Debit', R], [510, 90, 'Credit', R], [582, 90, 'Balance', R]]); y = 110; }
+    says.forEach((s, k) => pages.at(-1).push([150, y + k * step, s]));
+    pages.at(-1).push([30, y + on * step, `${d}/${m}/${yr}`], [r.dir === 'out' ? 440 : 510, y + on * step, money(r.amount), R], [582, y + on * step, money(r.balance), R]);
+    y += says.length * step + gap;
+  }
+  return makePdf(pages, 7);
+}
+
 export function icici(rows) {
   const blocks = rows.map((r, i) => {
     const { y, m, d } = parts(r);

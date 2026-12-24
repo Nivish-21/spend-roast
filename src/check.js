@@ -98,11 +98,11 @@ const DAY_SAID = {
 };
 const EVERYDAY = new Set((`a i the of on in at to for and or not no yes only just one is was it this that my your am rs
 order orders ordered delivery deliver delivered rider riders food app apps phone phones screen map message messages notification notifications bill bills
-payment payments paid pay cash card upi bank account statement balance month monthly year yearly week weekly weekday weekdays weekend weekends day days daily
+payment payments paid pay cash upi account statement balance month monthly year yearly week weekly weekday weekdays weekend weekends day days daily
 time times late last first latest new old next same small smallest big cheap cheapest costly expensive free extra total online shopping cart sale discount offer
 swipe click tap scroll zoom refresh update status address home house room kitchen gas stove fridge lift gate register watchman security bell door street signal traffic
-helmet bike car auto ride rides cab cabs captain driver otp trip office meeting boss work job busy leave holiday attendance present absent punch entry
-money budget plan control limit cap saving savings save saved invest investment sip returns return refund cashback reward points tip salary credit credited debit debited
+helmet bike car auto ride rides cab cabs captain driver otp busy leave attendance present absent punch entry
+money budget plan control limit cap saving savings save saved invest investment sip returns return refund cashback reward points tip salary credited debit debited
 subscription subscriptions series show shows movie watch gym membership member fitness fit exercise workout trainer class receipt
 separate single full empty half-day normal regular customer service party friend friends family-pack group chat reply seen call missed voice
 smart serious famous perfect simple easy hard real fake sorry please thanks hello hi ok okay wow super great nice best
