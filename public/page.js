@@ -1,0 +1,358 @@
+import { ask, sampleUrl, statementForm, Trouble } from './ask.js';
+import { wake, load, play } from './sound.js';
+import { figure } from './timing.js';
+import { draw } from './picture.js';
+
+const $ = (id) => document.getElementById(id);
+const LANG = { hinglish: 'hi', tamil: 'ta' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MOST_BYTES = 10 * 1024 * 1024;
+const ROWS_AT_FIRST = 8;
+const BEAT_MS = 1000; // how long "106 payments." stands before the voice starts
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const touch = matchMedia('(pointer: coarse)');
+const rs = (n) => `₹${n.toLocaleString('en-IN')}`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const monthOf = (m) => MONTHS[Number(m.slice(5)) - 1];
+
+// What this visit knows. The statement stays here in memory until the visitor starts over or leaves.
+const now = { language: 'hinglish', who: null, file: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+
+// ---- what is on the card -------------------------------------------------------------------------------------------
+
+function put(at, face) {
+  document.body.dataset.at = at;
+  for (const f of $('card').children) f.hidden = f.id !== face;
+  if (face !== 'line') $('card').classList.remove('out');
+  $('cut').hidden = true;
+}
+
+function buttons(where, list) {
+  $(where).replaceChildren(...list.map(([text, act]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', act);
+    return b;
+  }));
+}
+
+/** A sentence on the card, with what to do about it. */
+function say(text, { more = '', acts = [], unlock = false, short = false, focus = true } = {}) {
+  hideResult();
+  put('note', 'note');
+  $('note').classList.toggle('short', short);
+  $('note-say').textContent = text;
+  $('note-more').textContent = more;
+  $('unlock').hidden = !unlock;
+  buttons('note-acts', acts);
+  if (unlock) { $('password').value = ''; $('password').focus(); } else if (focus) $('note-say').focus({ preventScroll: true });
+}
+
+function hideResult() {
+  for (const id of ['proof', 'share', 'under']) $(id).hidden = true;
+  $('hush').textContent = '';
+}
+
+/** The biggest size at which the text stays inside its box, for any language and any word length. */
+function fit(el, box, most, least = 18) {
+  const style = getComputedStyle(box);
+  const width = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const height = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  let lo = least; let hi = most;
+  while (hi - lo > 0.5) {
+    const mid = (lo + hi) / 2;
+    el.style.setProperty('--fit', `${mid}px`);
+    const r = el.getBoundingClientRect();
+    const widest = Math.max(el.scrollWidth, ...[...el.children].map((c) => c.getBoundingClientRect().width));
+    if (r.height <= height && widest <= width + 0.5) lo = mid; else hi = mid;
+  }
+  el.style.setProperty('--fit', `${lo}px`);
+}
+
+// ---- the performance -----------------------------------------------------------------------------------------------
+
+const linesOf = (r) => [...r.lines, r.worry, r.cap];
+
+function showLine(text, language, isMoney) {
+  const p = document.createElement('p');
+  p.lang = LANG[language];
+  text.trim().split(/\s+/).forEach((w, i) => {
+    const span = document.createElement('span');
+    const inner = document.createElement('i');
+    inner.textContent = w;
+    if (isMoney && w.includes('₹')) inner.className = 'money';
+    span.append(inner);
+    if (i) p.append(' ');
+    p.append(span);
+  });
+  $('line').replaceChildren(p);
+  fit(p, $('line'), innerWidth < 700 ? 84 : 128);
+  return [...p.children];
+}
+
+function perform() {
+  const { roast, clip, language } = now;
+  now.stop?.();
+  const lines = linesOf(roast);
+  const starts = clip.words.map((l) => l[0].from);
+  const big = figure(roast.lines, clip.words);
+  const cut = $('cut').firstElementChild;
+  put('show', 'line');
+  $('share').hidden = true;
+  $('under').hidden = false;
+  $('skip').hidden = false;
+  $('replay').hidden = true;
+  showRows(roast);
+  $('hush').textContent = roast.quiet ?? (touch.matches ? 'No sound? Check the switch on the side of your phone.' : '');
+  scrollTo({ top: 0, behavior: 'instant' });
+  if (big) {
+    cut.textContent = big.text;
+    $('cut').hidden = false;
+    $('cut').style.visibility = 'hidden';
+    cut.style.setProperty('--fit', '100px');
+    cut.style.setProperty('--fit', `${Math.min((innerWidth * 0.92 * 100) / cut.offsetWidth, innerHeight * 0.8)}px`);
+    $('cut').hidden = true;
+    $('cut').style.visibility = '';
+  }
+
+  let on = -1;
+  let spans = [];
+  let buzzed = false;
+  now.stop = play(clip, {
+    refused: () => { $('hush').textContent = 'Your browser kept the sound off. Press play it again to hear it.'; $('replay').hidden = false; },
+    done: finish,
+    tick(t) {
+      const l = Math.max(0, starts.findLastIndex((s) => s <= t));
+      if (l !== on) {
+        on = l;
+        $('card').classList.toggle('out', l === lines.length - 2); // the yearly line, with the lights out
+        spans = showLine(lines[l], language, l === lines.length - 2);
+      }
+      clip.words[l].forEach((w, k) => {
+        spans[k].classList.toggle('said', t >= w.from);
+        spans[k].classList.toggle('now', t >= w.from && t < w.to);
+      });
+      const inCut = Boolean(big) && !still.matches && t >= big.from && t < big.to;
+      if ($('cut').hidden === inCut) $('cut').hidden = !inCut;
+      if (inCut && !buzzed) { buzzed = true; navigator.vibrate?.(30); }
+    },
+  });
+}
+
+function finish() {
+  now.stop?.();
+  now.stop = null;
+  const { roast, who, language } = now;
+  put('end', 'end');
+  const name = who ? nameOf(who) : null;
+  $('end-say').textContent = roast.cap;
+  $('end-say').lang = LANG[language];
+  $('end-cap').textContent = rs(roast.limit);
+  $('end-sum').textContent = `Half of the ${rs(roast.spent)} that went on ${roast.habit} in ${monthOf(roast.month)}, rounded down. Stick to it and ${rs(roast.saves)} stays with ${name ?? 'you'}.`;
+  buttons('end-acts', name
+    ? [['Roast my statement', bring], [`Another one for ${name}`, () => start()]]
+    : [[isLocked() ? 'Cap locked' : 'Lock this cap', lock], ['Roast me again', () => start()]]);
+  const big = $('end-cap');
+  big.style.setProperty('--fit', '40px');
+  const room = $('end').clientHeight - parseFloat(getComputedStyle($('end')).paddingTop) * 2 - ['end-say', 'end-sum', 'end-acts'].reduce((t, id) => t + $(id).offsetHeight, 0) - 28;
+  const ratio = big.scrollWidth && (() => { const r = document.createRange(); r.selectNodeContents(big); return r.getBoundingClientRect().width / 40; })();
+  big.style.setProperty('--fit', `${Math.max(44, Math.min(room / 0.95, (big.clientWidth * 0.98) / ratio, 260))}px`);
+  $('skip').hidden = true;
+  $('replay').hidden = false;
+  if (!roast.quiet) $('hush').textContent = roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Written and spoken just now, with Sarvam Bulbul.';
+  showRows(roast);
+  showWords(roast, language);
+  $('end-say').focus({ preventScroll: true });
+}
+
+// ---- the proof -----------------------------------------------------------------------------------------------------
+
+const dayOf = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
+const clockOf = (t) => (t ? `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3)} ${Number(t.slice(0, 2)) < 12 ? 'AM' : 'PM'}` : '');
+
+function showRows(r, all = false) {
+  const main = r.rows.filter((x) => x.main);
+  const some = all ? r.rows : r.rows.filter((x) => x.main || r.rows.filter((y) => !y.main).indexOf(x) < ROWS_AT_FIRST - main.length);
+  const timed = r.rows.some((x) => x.time);
+  $('rows').replaceChildren(...some.map((x) => {
+    const tr = document.createElement('tr');
+    if (x.main) tr.className = 'main';
+    for (const [k, text] of [dayOf(x.date), clockOf(x.time), x.payee, rs(x.amount / 100)].entries()) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (k === 1 && !timed) td.hidden = true;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}, ${rs(r.rows.reduce((t, x) => t + x.amount, 0) / 100)} together.`;
+  $('more').hidden = some.length === r.rows.length;
+  $('more').textContent = `Show all ${r.rows.length}`;
+  const gaps = [];
+  if (r.badPages?.length) gaps.push(`Something on page ${r.badPages.join(' and ')} did not add up to the balance, so it was left out.`);
+  if (r.unread) gaps.push(`${r.unread} ${r.unread === 1 ? 'payment' : 'payments'} could not be read for certain and ${r.unread === 1 ? 'was' : 'were'} left out.`);
+  $('gaps').textContent = gaps.join(' ');
+  $('gaps').hidden = !gaps.length;
+  const whom = now.who ? nameOf(now.who) : 'you';
+  $('given-how').textContent = r.unpaid ? 'Nothing this time. This is our own joke with your figures in it.'
+    : `This, and nothing else about ${whom}. ${r.by === 'idea' ? 'What it wrote back did not pass our check, so this is our own joke with the same figures.' : 'Our code then checked every number and every word it wrote back.'}`;
+  $('given-facts').replaceChildren(...(r.unpaid ? [] : [...r.given.facts, `A joke to build on: ${r.given.joke}`]).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('proof').hidden = false;
+}
+
+function showWords(r, language) {
+  $('words').lang = LANG[language];
+  $('words').replaceChildren(...linesOf(r).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('share').hidden = false;
+  $('shared').textContent = 'No name, salary or balance is in the picture.';
+  draw(r, language, figure(r.lines, now.clip.words)?.text).then((blob) => {
+    if (now.roast !== r) return;
+    now.picture = new File([blob], 'spend-roast.png', { type: 'image/png' });
+    URL.revokeObjectURL($('picture').src);
+    $('picture').src = URL.createObjectURL(blob);
+    $('picture').alt = 'The roast as a picture to share';
+    $('save').textContent = canShare() ? 'Share the picture' : 'Save the picture';
+  });
+}
+
+const canShare = () => touch.matches && Boolean(now.picture && navigator.canShare?.({ files: [now.picture] }));
+
+// ---- asking for a roast --------------------------------------------------------------------------------------------
+
+const nameOf = (id) => document.querySelector(`[data-who="${id}"] b`).textContent;
+
+/** Must be called straight from a tap: that is what lets the voice play when it arrives. */
+async function start() {
+  wake();
+  now.stop?.();
+  now.stop = null;
+  now.trip?.abort();
+  const trip = new AbortController();
+  now.trip = trip;
+  const { who, file, language, password } = now;
+  const key = `${who ?? 'me'} ${language}`;
+  const seen = now.seen[key] ??= [];
+  $('guest').textContent = who ? `Guest of honour: ${nameOf(who)}` : 'Guest of honour: you';
+  if (file) say('Reading it.', { short: true, focus: false });
+  try {
+    const parts = ask(who ? sampleUrl(who, language, seen) : '/api/statement', who ? undefined : statementForm({ file, password, language, seen }), trip.signal);
+    const roast = (await parts.next()).value;
+    if (trip.signal.aborted) return;
+    seen.push(roast.id);
+    const beat = wait(BEAT_MS);
+    say(`${roast.payments} payments.`, { short: true, focus: false, more: roast.rows.length === 1 ? 'One of them is about to hurt.' : `${roast.rows.length} of them are about to hurt.` });
+    const voice = (await parts.next()).value;
+    if (!voice.audio) roast.quiet = voice.say;
+    const clip = await load(voice.audio, linesOf(roast));
+    await Promise.all([beat, document.fonts.load(`900 40px Noto`, linesOf(roast).join(''))]);
+    if (trip.signal.aborted) return;
+    Object.assign(now, { roast, clip, picture: null });
+    perform();
+  } catch (e) {
+    if (trip.signal.aborted) return;
+    trouble(e instanceof Trouble ? e : new Trouble('lost', 'That went wrong on our side, not yours. Try once more.'));
+  }
+}
+
+function trouble({ code, message }) {
+  const again = ['Try again', () => start()];
+  const other = ['Choose another PDF', choose];
+  const over = ['Start over', home];
+  if (code === 'needs-password' || code === 'wrong-password') return say(message, { unlock: true, acts: [] });
+  if (['offline', 'lost', 'busy'].includes(code)) return say(message, { acts: [again, over] });
+  if (code === 'slow') return say(message, { acts: [over] });
+  return say(message, { acts: [other, over] });
+}
+
+function bring() {
+  now.stop?.();
+  say('Bring one month.', {
+    more: 'Download the statement from your bank or UPI app as a PDF. We read it in our server\'s memory and forget it. Sarvam gets one or two facts from it, such as “Placed 34 food orders”, and the finished roast to speak. It may keep those lines. It never gets the statement.',
+    acts: [['Choose the PDF', choose], ['Not now', home]],
+  });
+}
+
+const choose = () => { $('file').value = ''; $('file').click(); };
+
+function take(file) {
+  if (!file) return;
+  Object.assign(now, { who: null, file, password: '' });
+  delete now.seen['me hinglish'];
+  delete now.seen['me tamil'];
+  if (file.size > MOST_BYTES) return trouble(new Trouble('too-big', 'That file is too big to read here. One month is all this needs.'));
+  start();
+}
+
+function home() {
+  now.stop?.();
+  now.trip?.abort();
+  Object.assign(now, { who: null, file: null, password: '', roast: null, clip: null, stop: null, picture: null });
+  hideResult();
+  put('door', 'door');
+  showLock();
+}
+
+// ---- the cap -------------------------------------------------------------------------------------------------------
+
+const nextMonth = (m) => MONTHS[Number(m.slice(5)) % 12];
+const isLocked = () => { const c = store.get('cap'); return Boolean(c && now.roast && c.limit === now.roast.limit && c.month === now.roast.month && c.habit === now.roast.habit); };
+
+function lock(e) {
+  const { limit, habit, month } = now.roast;
+  const ok = store.set('cap', { limit, habit, month });
+  e.currentTarget.textContent = ok ? 'Cap locked' : 'Lock this cap';
+  $('hush').textContent = ok ? 'Saved on this device only. It will be here when you come back.' : 'Your browser does not let this page remember things, so write it down.';
+}
+
+function showLock() {
+  const c = store.get('cap');
+  if (!c || !Number.isFinite(c.limit) || typeof c.month !== 'string' || !/^\d{4}-\d\d$/.test(c.month)) return;
+  $('hush').textContent = `Your cap for ${nextMonth(c.month)}: ${rs(c.limit)} on ${c.habit}.`;
+}
+
+// ---- wiring --------------------------------------------------------------------------------------------------------
+
+function speakIn(language) {
+  now.language = language;
+  for (const b of document.querySelectorAll('[data-language]')) b.setAttribute('aria-pressed', String(b.dataset.language === language));
+  store.set('language', language);
+}
+
+for (const b of document.querySelectorAll('[data-language]')) b.addEventListener('click', () => {
+  if (b.dataset.language === now.language) return;
+  speakIn(b.dataset.language);
+  if (document.body.dataset.at !== 'door' && (now.who || now.roast)) start();
+});
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { Object.assign(now, { who: b.dataset.who, file: null }); start(); });
+$('home').addEventListener('click', home);
+$('mine').addEventListener('click', bring);
+$('file').addEventListener('change', (e) => take(e.target.files[0]));
+$('skip').addEventListener('click', finish);
+$('replay').addEventListener('click', perform);
+$('more').addEventListener('click', () => showRows(now.roast, true));
+$('unlock').addEventListener('submit', (e) => { e.preventDefault(); now.password = $('password').value; if (now.password) start(); });
+$('copy').addEventListener('click', async () => {
+  const text = `${linesOf(now.roast).join('\n')}\n\nSpend Roast, spoken by Sarvam Bulbul`;
+  $('shared').textContent = await navigator.clipboard.writeText(text).then(() => 'Copied.', () => 'Your browser did not allow copying. Press and hold the words instead.');
+});
+$('save').addEventListener('click', async () => {
+  if (!now.picture) return;
+  if (canShare()) return navigator.share({ files: [now.picture] }).catch(() => {}); // closed the share sheet: nothing to say
+  const a = document.createElement('a');
+  a.href = $('picture').src;
+  a.download = 'spend-roast.png';
+  a.click();
+});
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.dataset.at === 'show') finish(); });
+addEventListener('resize', () => { const p = $('line').firstElementChild; if (document.body.dataset.at === 'show' && p) fit(p, $('line'), innerWidth < 700 ? 84 : 128); });
+
+const before = store.get('language');
+if (LANG[before]) speakIn(before);
+showLock();

@@ -1,7 +1,7 @@
 // A month of rows in, one roast out. The model gets a few tries; if none passes the check, the idea itself, filled
 // with this person's own figures, is said as it stands. So there is always a roast, and it is always true.
 import { findFacts, findCap, tag } from './facts.js';
-import { IDEAS, draft, close, fill } from './writer.js';
+import { IDEAS, draft, close, fill, needed } from './writer.js';
 import { check } from './check.js';
 import { lastFullMonth } from './month.js';
 
@@ -31,24 +31,26 @@ function asWritten(fact, idea, cap, language) {
 }
 
 // What the screen shows beside the words: the payments that prove them, and the sums behind the cap. main: the very
-// payment the joke names, by its price or its hour, when it is about one and not about all of them.
-function around(rows, id, fact, cap, lines) {
+// payment the joke names, by its price or its hour, when it is about one and not about all of them. given: all that
+// Sarvam's writer is told about this person, word for word.
+function around(rows, id, fact, cap, lines, joke) {
   const said = lines.join(' ').replace(/,/g, '').match(/₹\d+|\d+:\d+/g) ?? [];
   const clock = (t) => t && `${Number(t.slice(0, 2)) % 12 || 12}${t.slice(2)}`;
   const proof = tag(rows).filter((r) => fact.proof.includes(r.i)).map(({ date, time, payee, shop, amount }) => ({ date, time, payee: shop ?? payee, amount, main: said.includes(`₹${Math.floor(amount / 100)}`) || said.includes(clock(time)) }));
-  return { id, month: rows[0].date.slice(0, 7), payments: rows.length, rows: proof, proves: fact.say, habit: cap.name, spent: cap.spent, limit: cap.cap, saves: cap.saves, yearly: cap.yearly };
+  return { id, month: rows[0].date.slice(0, 7), payments: rows.length, rows: proof, given: { facts: needed(fact, joke), joke },  habit: cap.name, spent: cap.spent, limit: cap.cap, saves: cap.saves, yearly: cap.yearly };
 }
 
 /** A roast written earlier for one of the invented people, with its proof worked out again from their month and its words
  *  checked again. Throws if it is no longer true of them. */
-export function again(all, { id, language, lines, worry, cap: limit }) {
+export function again(all, { id, language, lines, worry, cap: limit, by = 'sarvam-105b' }) {
   const rows = lastFullMonth(all);
   const cap = findCap(rows);
   const choice = choices(findFacts(rows), language).find((c) => c.id === id);
   if (!choice) throw new Error(`no fact for the kept roast ${id} (${language})`);
-  const why = check({ lines, worry, cap: limit }, [choice.fact], cap, language, asWritten(choice.fact, choice.idea, cap, language).idea);
+  const { idea } = asWritten(choice.fact, choice.idea, cap, language);
+  const why = check({ lines, worry, cap: limit }, [choice.fact], cap, language, idea);
   if (why.length) throw new Error(`the kept roast ${id} (${language}) fails the check: ${why.join('; ')}`);
-  return { ...around(rows, id, choice.fact, cap, lines), lines, worry, cap: limit, by: 'sarvam-105b' };
+  return { ...around(rows, id, choice.fact, cap, lines, idea.joke), lines, worry, cap: limit, by };
 }
 
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
@@ -70,7 +72,7 @@ export async function roast(all, language, { seen = [], random = Math.random, wr
     const got = await Promise.allSettled(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })));
     const good = got.map((g) => g.value).find((d) => d && !d.why.length);
     const { lines, worry, cap: limit } = good ?? plain;
-    return { ...around(rows, id, fact, cap, lines), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea' };
+    return { ...around(rows, id, fact, cap, lines, plain.idea.joke), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea' };
   }
   return null;
 }

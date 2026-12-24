@@ -57,7 +57,7 @@ const tidy = (s) => String(s).trim().replace(/₹\s*(\d[\d,]*\d|\d)/g, (_, x) =>
 
 // The writer sees only the figures its joke is about. One it never saw is one it cannot misuse.
 const figures = (s) => s.match(/\d[\d,:]*\d|\d/g) ?? [];
-const needed = (fact, joke) => fact.say.filter((s) => figures(s).some((x) => figures(joke).includes(x)));
+export const needed = (fact, joke) => fact.say.filter((s) => figures(s).some((x) => figures(joke).includes(x)));
 
 // An idea names its own figure, so "people leave that much as a tip" can only be about the right one.
 export const fill = (idea, slots) => idea.replace(/\{(\w+)\}/g, (_, k) => slots[k]);

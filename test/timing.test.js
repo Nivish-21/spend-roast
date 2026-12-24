@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pauses, timeWords, weight } from '../public/timing.js';
+import { pauses, timeWords, weight, figure } from '../public/timing.js';
 
 const RATE = 8000;
 /** A made-up voice: [[seconds, loud or not], ...]. */
@@ -26,4 +26,17 @@ test('silence, no pauses, or a clip that could not be read still give every word
 test('a figure read out in full weighs more than a short word', () => {
   assert.ok(weight('₹16,331') > 3 * weight('order'));
   assert.ok(weight('₹1,95,000') > weight('34'));
+});
+
+test('the figure the room turns into is the biggest sum, then the hour, then the count, and goes before the next words', () => {
+  const of = (lines) => { const words = timeWords(lines, { start: 0, end: 12, found: [] }); return { ...figure(lines, words), words }; };
+  assert.equal(of(['₹14 cashback कमाया।', '₹49,346 उड़ाए।']).text, '₹49,346');
+  assert.equal(of(['Food ₹16,331-க்கு food.']).text, '₹16,331');
+  assert.equal(of(['61 payments.', 'एक चुभी नहीं।']).text, '61 payments');
+  assert.equal(of(['Food-ல 34 orders.', 'x']).text, '34');
+  const late = of(['Swiggy से 3:07 AM का order।', 'कोई नहीं।']);
+  assert.equal(late.text, '3:07 AM');
+  assert.equal(late.from, late.words[0][2].from);
+  assert.ok(late.to <= late.words[0][4].from && late.to >= late.words[0][3].to);
+  assert.equal(figure(['कुछ नहीं।'], timeWords(['कुछ नहीं।'], { start: 0, end: 2, found: [] })), null);
 });

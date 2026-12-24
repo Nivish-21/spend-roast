@@ -10,6 +10,7 @@ process.env.SARVAM_API_KEY = 'not-a-key';
 const { makeServer, SAY } = await import('../src/server.js');
 const { roast } = await import('../src/roast.js');
 const { PEOPLE, RECORDED } = await import('../src/people.js');
+const { findFacts } = await import('../src/facts.js');
 const { limiter, gate, visitor } = await import('../src/limits.js');
 const { readCsv } = await import('../src/csv.js');
 const made = await import('./look-alikes.js');
@@ -213,8 +214,10 @@ test('what goes to Sarvam is the few facts of one joke: no name, no salary, no b
     return new Response(JSON.stringify(String(url).includes('chat') ? { choices: [{ message: { content: '{"plan":"x","lines":["x"]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } : { audios: ['bXAz'] }));
   };
   const base = await open(t, { write: roast, voice: say });
-  for (let i = 0; i < 6; i++) await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' }));
+  const shown = [];
+  for (let i = 0; i < 6; i++) shown.push((await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' })))[0]);
   assert.equal(sent.length, 6 * 4); // three drafts and a voice, each time
+  for (const r of shown) assert.ok(sent.some(([, b]) => b.messages?.at(-1).content === `Facts (all of them true, nothing else is known):\n${r.given.facts.map((f) => `- ${f}`).join('\n')}\n\nThe joke: ${r.given.joke}`), 'the page shows exactly what was sent');
   for (const [url, body] of sent) {
     const asked = url.includes('chat') ? body.messages.at(-1).content : body.text;
     assert.doesNotMatch(asked, /invented|salary credit|68,?000|suresh|apollo|bajaj|temple|greenview|\d{2}[/-]\d{2}[/-]\d{2,4}|\d{7,}|@/i);
@@ -241,4 +244,17 @@ test('the payment a joke is about is marked in its proof', () => {
   assert.deepEqual(of('late-0', 'hinglish').map((r) => [r.time, r.payee]), [['03:07', 'Swiggy']]);
   assert.deepEqual(of('burst-1', 'hinglish').map((r) => r.amount), [3800]);
   assert.deepEqual(of('food-2', 'tamil'), []);
+});
+
+test('what the first screen says about the three people is in their months', async (t) => {
+  const page = await (await fetch(await open(t))).text();
+  const facts = (p) => findFacts(PEOPLE[p].rows).flatMap((f) => f.say).join(' ');
+  for (const [who, about, proof] of [['kabir', 'Swiggy at 3:07 AM', /3:07 AM, from Swiggy/], ['divya', '17 online orders in a month', /Placed 17 online shopping orders/], ['imran', '25 days at one chai stall', /Irani Chai Stall on 25 different days/]]) {
+    assert.match(page, new RegExp(`data-who="${who}"><b>\\w+</b><span>${about}<`));
+    assert.match(facts(who), proof);
+  }
+});
+
+test('each person has two recorded roasts in each language', () => {
+  for (const p of Object.keys(PEOPLE)) for (const l of ['hinglish', 'tamil']) assert.ok(RECORDED.filter((r) => r.person === p && r.language === l).length >= 2, `${p} ${l}`);
 });

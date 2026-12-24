@@ -33,7 +33,7 @@ export const SAY = {
   'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which never leaves here.',
   'not-a-picture': 'Pictures have to be PNG or JPG.',
   'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
-  'no-scans': 'Pictures are not open yet. The PDF from your bank or UPI app works.',
+  'no-scans': 'This is a picture of a statement, and those are not open yet. The PDF from your bank or UPI app works.',
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
   'too-clean': 'Nothing to roast. No late-night orders, no habit that adds up. Annoyingly sensible. Try another month.',
@@ -109,8 +109,6 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   const mayScan = limiter([[3, 24 * HOUR]], now);
   const reading = gate(2, 6); // each statement may take 192 MB while it is read
 
-  const people = Object.values(PEOPLE).map(({ id, name, about, pages, rows }) => ({ id, name, about, pages, payments: rows.length }));
-
   // The words go out as soon as they are true, the voice a second or two later, on the same answer: one JSON object to a line.
   const start = (res) => res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
   const send = (res, o) => res.write(`${JSON.stringify(o)}\n`);
@@ -182,7 +180,6 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     const url = new URL(req.url, 'http://here');
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (url.pathname === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
-      if (url.pathname === '/api/people') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(people));
       const f = files.get(url.pathname);
       if (!f) throw new Told('nowhere', 404);
       const head = { ...HEADERS, 'content-type': f.type, 'cache-control': 'no-cache', etag: f.tag };
@@ -203,6 +200,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   const server = http.createServer({ requestTimeout: 90_000, headersTimeout: 15_000, keepAliveTimeout: 10_000, maxHeaderSize: 16_384 }, (req, res) => {
     res.on('error', () => {}); // the visitor closed the page; there is nobody to tell
     answer(req, res).catch((e) => {
+      if (e?.code === 'picture' && !scans) e = new Told('no-scans', 422);
       const known = Object.hasOwn(SAY, e?.code ?? '');
       if (!known) note(req.url.split('?')[0].slice(0, 40), e);
       const code = known ? e.code : 'lost';

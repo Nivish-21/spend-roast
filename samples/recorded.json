@@ -82,5 +82,126 @@
     "worry": "வருஷத்துக்கு food-க்கு ₹1,95,000-க்கு மேல. பக்கத்து வீட்டு friendship free தான்.",
     "cap": "அடுத்த மாசம் food-க்கு ₹8,100 தான். இந்த தடவ அவங்க bell-அ அடி.",
     "clip": "kabir-tamil-food-2.mp3"
+  },
+  {
+    "person": "imran",
+    "id": "burst-0",
+    "language": "hinglish",
+    "speaker": "ratan_hi_latenight",
+    "by": "idea",
+    "lines": [
+      "6 orders.",
+      "आख़िरी order तक watchman ने register में लिखना बंद कर दिया।",
+      "बस ऊपर तेरी खिड़की को देखा।"
+    ],
+    "worry": "quick delivery पे साल के ₹69,000 से ज़्यादा। इतने में तो watchman अपना flat ले लेता।",
+    "cap": "अगले महीने quick delivery पे ₹2,900, बस। Register में इस बार तेरा नाम आए, बाहर जाते हुए।",
+    "clip": "imran-hinglish-burst-0.mp3"
+  },
+  {
+    "person": "imran",
+    "id": "small-1",
+    "language": "hinglish",
+    "speaker": "chirag_hi_social",
+    "by": "sarvam-105b",
+    "lines": [
+      "इस महीने 61 tiny payments.",
+      "कोई एक चुभी नहीं।",
+      "मच्छर भी ऐसे ही पीता है।"
+    ],
+    "worry": "quick delivery पे साल के ₹69,000 से ज़्यादा। मच्छर ने अपना घर बना लिया।",
+    "cap": "अगले महीने quick delivery पे ₹2,900, बस। इस बार हाथ उठा।",
+    "clip": "imran-hinglish-small-1.mp3"
+  },
+  {
+    "person": "imran",
+    "id": "burst-3",
+    "language": "tamil",
+    "speaker": "aravind_ta_ads",
+    "by": "idea",
+    "lines": [
+      "6 orders.",
+      "கடைசி தடவை rider-க்கு map தேவைப்படல.",
+      "\"இப்போ என்ன மறந்துட்ட?\"-ன்னு மட்டும் கேட்டாரு."
+    ],
+    "worry": "வருஷத்துக்கு quick delivery-க்கு ₹69,000-க்கு மேல. இப்போ மறந்தது ஒண்ணே ஒண்ணு தான்.. காசு.",
+    "cap": "அடுத்த மாசம் quick delivery-க்கு ₹2,900 தான். ஏதாவது மறந்துட்டியா? பரவால்ல, விடு.",
+    "clip": "imran-tamil-burst-3.mp3"
+  },
+  {
+    "person": "imran",
+    "id": "small-1",
+    "language": "tamil",
+    "speaker": "meenakshi_ta_narration",
+    "by": "idea",
+    "lines": [
+      "61 payments.",
+      "எதுவுமே வலிக்கல..",
+      "கொசுவும் அப்படி தான் குடிக்கும்."
+    ],
+    "worry": "வருஷத்துக்கு quick delivery-க்கு ₹69,000-க்கு மேல. கொசு வீடே கட்டிடுச்சு.",
+    "cap": "அடுத்த மாசம் quick delivery-க்கு ₹2,900 தான். இந்த தடவ கைய தூக்கு.",
+    "clip": "imran-tamil-small-1.mp3"
+  },
+  {
+    "person": "divya",
+    "id": "shopping-1",
+    "language": "hinglish",
+    "speaker": "vipul_hi_social",
+    "by": "sarvam-105b",
+    "lines": [
+      "₹28,518 की online shopping.",
+      "Cart कभी खाली नहीं होता।",
+      "Account हो जाता है।"
+    ],
+    "worry": "online shopping पे साल के ₹3,42,000 से ज़्यादा। Discount में इतना बचाया, कि कुछ बचा ही नहीं।",
+    "cap": "अगले महीने online shopping पे ₹14,200, बस। Sale ख़त्म हो जाएगी। होने दे।",
+    "clip": "divya-hinglish-shopping-1.mp3"
+  },
+  {
+    "person": "divya",
+    "id": "cashback-1",
+    "language": "hinglish",
+    "speaker": "chirag_hi_social",
+    "by": "sarvam-105b",
+    "lines": [
+      "₹14 cashback कमाया।",
+      "₹49,346 उड़ाए।",
+      "बच्चे के हाथ में toffee पकड़ाते हैं ना, ताकि bill पे ध्यान न जाए? ये वही toffee है।"
+    ],
+    "worry": "online shopping पे साल के ₹3,42,000 से ज़्यादा। Toffee ख़त्म, bill चालू।",
+    "cap": "अगले महीने online shopping पे ₹14,200, बस। इस बार toffee नहीं, bill देख।",
+    "clip": "divya-hinglish-cashback-1.mp3"
+  },
+  {
+    "person": "divya",
+    "id": "shopping-0",
+    "language": "tamil",
+    "speaker": "meenakshi_ta_narration",
+    "by": "sarvam-105b",
+    "lines": [
+      "17 online orders.",
+      "Courier-காரர் இப்பல்லாம் bell அடிக்கிறதில்ல.",
+      "நேரா உன் பேர சொல்லிக் கூப்பிடுறாரு."
+    ],
+    "worry": "வருஷத்துக்கு online shopping-க்கு ₹3,42,000-க்கு மேல. Wardrobe full. ஆனா dialogue மட்டும் \"போட ஒண்ணுமே இல்ல.\"",
+    "cap": "அடுத்த மாசம் online shopping-க்கு ₹14,200 தான். இந்த தடவ wardrobe-அ திற, phone-அ இல்ல.",
+    "clip": "divya-tamil-shopping-0.mp3"
+  },
+  {
+    "person": "divya",
+    "id": "cashback-1",
+    "language": "tamil",
+    "speaker": "gokul_ta_narration",
+    "by": "sarvam-105b",
+    "lines": [
+      "₹14 cashback வந்திருக்கு.",
+      "₹49,346 செலவு பண்ணிட்ட.",
+      "குழந்தை bill-அ பாக்கக் கூடாதுன்னு கைல மிட்டாய் குடுப்பாங்கள்ல.",
+      "அதே மிட்டாய் தான் இது."
+    ],
+    "worry": "வருஷத்துக்கு online shopping-க்கு ₹3,42,000-க்கு மேல. மிட்டாய் முடிஞ்சு போச்சு, bill முடியல.",
+    "cap": "அடுத்த மாசம் online shopping-க்கு ₹14,200 தான். இந்த தடவ மிட்டாய் வேணாம், bill-அ பாரு.",
+    "clip": "divya-tamil-cashback-1.mp3"
   }
 ]
