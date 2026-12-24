@@ -3,7 +3,7 @@
 import { shopOf } from './shops.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing']);
+const FUN = new Set(['food', 'quick', 'cab', 'sub', 'gym', 'shopping', 'cafe', 'outing', 'dining']);
 const LATE_FROM = 0;
 const LATE_TO = 5; // up to 04:59
 
@@ -34,9 +34,9 @@ function withoutReturns(rows) {
   const unclear = new Set();
   for (const r of rows.filter((x) => x.dir === 'in' && x.cat !== 'salary')) {
     const { shop, cat } = shopOf(r.payee.replace(/refund|reversal|cashback|from/gi, ' '));
-    if (!shop && r.cat !== 'refund') continue;
+    if (!shop && (r.cat !== 'refund' || cat !== 'person')) continue; // a cancelled train ticket is not a returned shirt
     // A refund that names no shop is matched by its amount alone.
-    const bought = rows.findLast((x) => x.dir === 'out' && (shop ? x.shop === shop : RETURNABLE.includes(x.cat)) && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
+    const bought = rows.findLast((x) => x.dir === 'out' && (shop ? x.shop === shop || (shop === 'Swiggy' && x.shop === 'Swiggy Instamart') : RETURNABLE.includes(x.cat)) && x.amount === r.amount && x.date <= r.date && !gone.has(x.i));
     if (bought) gone.add(bought.i);
     else if (!shop) RETURNABLE.forEach((c) => unclear.add(c));
     else if (r.cat !== 'cashback') unclear.add(cat);
@@ -79,7 +79,7 @@ export function findFacts(rawRows) {
       [n(late.length, 'orders'), n(rupees(sum(late)), 'rupees'), n(clock, 'clock'), n('12:00', 'clock')], late, { shops: [last.shop], night: true, slots: { shop: last.shop, late: late.length, clock: `${clock} AM` } });
   }
 
-  const regular = top(by(of('cafe', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
+  const regular = top(by(of('cafe', 'dining', 'food', 'quick').filter((r) => !['Swiggy', 'Zomato'].includes(r.shop)), (r) => r.shop), (g) => uniq(g.map((r) => r.date)).length);
   if (regular) {
     const [shop, visits] = regular;
     const days = uniq(visits.map((r) => r.date)).length;
@@ -98,7 +98,7 @@ export function findFacts(rawRows) {
   if (gym) {
     const same = ordered.filter((r) => r.date === gym.date);
     if (same.length) {
-      const where = gym.shop === 'the gym' ? 'the gym' : `${gym.shop} (a gym)`;
+      const where = `${gym.shop} (a gym)`;
       add('gym', 9, [`Paid ${where} ${inr(gym.amount)} on a ${weekday(gym.date)}. The same day, ordered in from ${uniq(same.map((r) => r.shop)).join(' and ')}.`],
         [n(rupees(gym.amount), 'rupees'), n(same.length, 'orders'), n(rupees(sum(same)), 'rupees')], [gym, ...same], { days: [weekday(gym.date)], slots: { fee: inr(gym.amount) } });
     }
@@ -159,19 +159,25 @@ export function findFacts(rawRows) {
       [n(cabs.length, 'rides'), n(rupees(sum(cabs)), 'rupees'), n(rupees(least.amount), 'rupees')], cabs, { slots: { rides: cabs.length, least: inr(least.amount) } });
   }
 
+  // No single habit stands out, and the money still went: a little to everybody.
+  const places = uniq(fun.map((r) => r.shop).filter(Boolean)).length;
+  if (places >= 6 && fun.length >= 15 && !oneOff) {
+    add('spread', 4, [`Spent ${inr(sum(fun))} on things they did not need, a little at many different shops.`], [n(rupees(sum(fun)), 'rupees')], fun, { shops: [], slots: { fun: inr(sum(fun)) } });
+  }
+
   return facts.sort((a, b) => b.sting - a.sting);
 }
 
 // The two closing lines are arithmetic, so code says them. The habit is named the way people name it.
 const HABIT = {
-  hinglish: { food: 'खाने', quick: 'quick delivery', cab: 'cabs', cafe: 'चाय-नाश्ते', shopping: 'online shopping', outing: 'घूमने' },
-  tamil: { food: 'food', quick: 'quick delivery', cab: 'cab', cafe: 'டீ, snacks', shopping: 'online shopping', outing: 'outing' },
+  hinglish: { food: 'खाने', quick: 'quick delivery', cab: 'cabs', cafe: 'चाय-नाश्ते', shopping: 'online shopping', outing: 'घूमने', dining: 'बाहर के खाने' },
+  tamil: { food: 'food', quick: 'quick delivery', cab: 'cab', cafe: 'டீ, snacks', shopping: 'online shopping', outing: 'outing', dining: 'வெளி சாப்பாடு' },
 };
 const CLOSING = {
   hinglish: { worry: (habit, rs) => `${habit} पे साल के ${rs} से ज़्यादा।`, cap: (habit, rs) => `अगले महीने ${habit} पे ${rs}, बस।` },
   tamil: { worry: (habit, rs) => `வருஷத்துக்கு ${habit}-க்கு ${rs}-க்கு மேல.`, cap: (habit, rs) => `அடுத்த மாசம் ${habit}-க்கு ${rs} தான்.` },
 };
-const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs', cafe: 'tea and snacks', shopping: 'online shopping', outing: 'going out' };
+const CAP_NAMES = { food: 'ordering food', quick: 'quick delivery', cab: 'cabs', cafe: 'tea and snacks', shopping: 'online shopping', outing: 'going out', dining: 'outside food' };
 
 // One cap for next month, from their own biggest avoidable habit: half of what it cost, to the nearest ₹100 below.
 export function findCap(rawRows) {

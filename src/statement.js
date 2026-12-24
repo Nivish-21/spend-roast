@@ -186,7 +186,7 @@ function named(r) {
   const reads = ways.map((note) => ({ note, payee: payeeOf(note) }));
   const all = ways.map((w) => shopOf(w, r.dir));
   // Medicine, loans and the rest are looked for in the whole narration, and so is a salary coming in.
-  const whole = all.find((x) => x.cat === 'protected') ?? (r.dir === 'in' ? all.find((x) => x.cat === 'salary') : null);
+  const whole = all.find((x) => x.cat === (r.dir === 'in' ? 'salary' : 'protected'));
   const best = reads.find((x) => x.payee && shopOf(x.payee, r.dir).cat !== 'person') ?? reads[1];
   const payee = whole ? ways[all.indexOf(whole)] : best.payee ?? UNKNOWN;
   if (r.dir === 'in' && !whole) {

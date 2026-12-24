@@ -19,7 +19,13 @@ const PROTECTED = [
 ];
 
 const SHOPS = [
-  [null, 'dining', /dine ?out|zomato (pay|dining|district)|\bdistrict\b|domino|jubilant food/i], // eaten there, not ordered in
+  [null, 'dining', /dine ?out|zomato (pay|dining|district)|\bdistrict\b/i], // eaten there, not ordered in
+  ["Domino's", 'dining', /domino'?s|jubilant food/i],
+  ['KFC', 'dining', /\bkfc\b/i],
+  ["McDonald's", 'dining', /mc ?donald'?s/i],
+  ['Burger King', 'dining', /burger king/i],
+  ['Pizza Hut', 'dining', /pizza hut/i],
+  ['Barbeque Nation', 'dining', /barbeque nation/i],
   ['Swiggy Instamart', 'quick', /instamart/i],
   ['Swiggy', 'food', /swiggy|bundl tech/i],
   ['Zomato', 'food', /zomato|eternal ltd/i],
@@ -41,7 +47,10 @@ const SHOPS = [
   ['Apple Services', 'sub', /apple (services|media|\.com)|itunes/i],
   ['ChatGPT', 'sub', /openai|chatgpt/i],
   ['Cult', 'gym', /cult ?\.?fit|curefit/i],
-  ['the gym', 'gym', /\b(gym|fitness|gold'?s gym|anytime fit\w*|crossfit)\b/i],
+  ["Gold's Gym", 'gym', /\bgold'?s? gym\b/i],
+  ['Anytime Fitness', 'gym', /anytime fitness/i],
+  ['Snap Fitness', 'gym', /snap fitness/i],
+  ['Fitness First', 'gym', /fitness first/i],
   ['Amazon', 'shopping', /amazon/i],
   ['Flipkart', 'shopping', /flipkart/i],
   ['Myntra', 'shopping', /myntra/i],
@@ -52,7 +61,7 @@ const SHOPS = [
   ['Third Wave Coffee', 'cafe', /third wave/i],
   ['Chaayos', 'cafe', /chaayos/i],
   ['BookMyShow', 'outing', /book ?my ?show|bigtree/i],
-  ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox\b/i],
+  ['PVR', 'outing', /^pvr$|\bpvr ?(inox|cinemas?|ltd|limited)\b|\binox (cinemas?|leisure|movies)\b/i],
   ['', 'bill', /\b(electricity|bescom|tneb|tangedco|bses|water board|gas|airtel|jio|vi postpaid|vodafone|bsnl|broadband|recharge|rent|maintenance|society|pg|hostel|petrol|fuel|hpcl|bpcl|indian ?oil|metro|irctc|fastag|tax)\b/i],
 ];
 
@@ -60,8 +69,8 @@ const SHOPS = [
 // One loose word is a guess, and every guess was wrong for somebody: Darshini is a person, a hotel is a night's stay, a
 // parlour is for hair, a cafe may be a cyber cafe, and lunch at a dhaba is not ordering in. All of those are left alone.
 const BUSINESS = [
-  ['cafe', /\b(tea|chai|coffee|juice) ?(stall|shop|point|house|corner|cart|kadai|centre|center)\b|\b(bakery|sweets|ice ?creams?)\b/i],
-  ['outing', /\b(taproom|brewery|brewpub|microbrewery|cinemas?)\b/i],
+  ['cafe', /\b(tea|chai|coffee|juice) ?(stall|shop|point|house|corner|cart|kadai|centre|center)$|\b(bakery|sweets|ice ?creams?)$/i],
+  ['outing', /\b(taproom|brewery|brewpub|microbrewery|cinemas?)$/i],
 ];
 
 const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).trim();
@@ -71,10 +80,10 @@ const FUND = /\b(mutual ?funds?|indian clearing|iccl|nsccl|bse star|nps trust|(r
 const BROKER = /\b(groww|zerodha|upstox|kuvera|indmoney|angel ?one|smallcase)\b/i;
 
 export function shopOf(payee, dir = 'out') {
-  const text = String(payee);
+  const text = String(payee).trim();
   // Off limits comes first, always. Only the word "fund" is given back, when it is a mutual fund and not a charity.
   for (const [why, re] of PROTECTED) if (re.test(why === 'charity' ? text.replace(FUND, '') : text)) return { shop: null, cat: 'protected', why };
-  if (!/[/@]|^upi/i.test(text) && CARD.test(text)) return { shop: null, cat: 'protected', why: 'card' };
+  if (dir === 'out' && !/[/@]|^upi/i.test(text) && CARD.test(text)) return { shop: null, cat: 'protected', why: 'card' };
   if (PROTECTED_RUN.test(text.replace(/[^a-z]/gi, ''))) return { shop: null, cat: 'protected', why: 'run' };
   if (dir === 'out' && (FUND.test(text) || BROKER.test(text))) return { shop: null, cat: 'saving' };
   if (dir === 'in') {
@@ -90,7 +99,7 @@ export function shopOf(payee, dir = 'out') {
 }
 
 /** The known shop a line names anywhere in it, or null. For money coming in, where the shape of the line varies most. */
-export const knownShopIn = (text) => SHOPS.find(([shop, , re]) => shop && shop !== 'the gym' && re.test(text))?.[0] ?? null;
+export const knownShopIn = (text) => SHOPS.find(([shop, , re]) => shop && re.test(text))?.[0] ?? null;
 
 // Every brand the writer could name by habit, in the three scripts. The checker refuses one that is not in the facts.
 export const BRANDS = {

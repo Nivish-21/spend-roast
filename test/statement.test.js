@@ -188,7 +188,7 @@ test('a refund printed on a bank statement is known as one', async () => {
 });
 
 test('a refund by card, transfer or reversal is tied to its shop', async () => {
-  const back = ['CRV POS 416021XXXXXX1234 MYNTRA DESIGNS', 'REV-UPI-00001234567-MYNTRA@YBL-430000000001', 'NEFT CR-TEST0000001-MYNTRA DESIGNS-REFUND-N430', 'IMPS-430000000001-MYNTRA-REFUND', 'UPI/REV/430000000001/Myntra'];
+  const back = ['CRV POS 416021XXXXXX1234 MYNTRA DESIGNS', 'REV-UPI-00001234567-MYNTRA@YBL-430000000001', 'NEFT CR-TEST0000001-MYNTRA DESIGNS-REFUND-N430', 'IMPS-430000000001-MYNTRA-REFUND', 'UPI/REV/430000000001/Myntra', ...['HDFC0000240', 'SBIN0001234', 'ICIC0000104', 'UTIB0000009'].flatMap((c) => [`NEFT CR-${c}-MYNTRA DESIGNS-REFUND-N430`, `BY TRANSFER-NEFT*${c}*N430*MYNTRA DESIGNS REFUND`]), 'IMPS-430000000001-MYNTRA DESIGNS-HDFC-XXXXXXXX1234-REFUND', 'NEFT-HDFCN5430-MYNTRA DESIGNS-REFUND'];
   for (const line of back) {
     let balance = 900000;
     const list = [['UPI/DR/430000000001/Myntra/YESB/Pay', 'out'], [line, 'in']].map(([says, dir], i) => ({ date: `2026-11-0${i + 1}`, payee: 'x', says: [says], amount: 100000, dir, balance: (balance += dir === 'in' ? 100000 : -100000) }));

@@ -5,6 +5,13 @@
 // Each is { joke, worry, cap }: the picture, how the yearly line can end in it, and how the cap can call back to it.
 export const IDEAS = {
   hinglish: {
+    spread: [
+      {
+        joke: '{fun} उड़ाए। कोई एक आदत होती तो छूट जाती। तूने तो पूरा बाज़ार पकड़ रखा है।',
+        worry: 'Loyalty किसी से नहीं, खर्चा सबपे।',
+        cap: 'इस बार किसी एक को तो छोड़।',
+      },
+    ],
     shopping: [
       {
         joke: '{orders} online orders. Courier वाला अब bell नहीं बजाता। सीधा तेरा नाम पुकारता है।',
@@ -213,6 +220,13 @@ export const IDEAS = {
     ],
   },
   tamil: {
+    spread: [
+      {
+        joke: '{fun} செலவு. ஒரே ஒரு பழக்கம்னா விட்டுடலாம். நீ மொத்த bazaar-ஐயும் புடிச்சு வச்சிருக்க.',
+        worry: 'Loyalty யாருக்கும் இல்ல, காசு மட்டும் எல்லாருக்கும்.',
+        cap: 'இந்த தடவ யாராவது ஒருத்தர விடு.',
+      },
+    ],
     shopping: [
       {
         joke: '{orders} online orders. Courier-காரர் இப்பல்லாம் bell அடிக்கிறதில்ல. நேரா உன் பேர சொல்லிக் கூப்பிடுறாரு.',

@@ -12,5 +12,5 @@ Next, in this order:
 
 Known limits:
 - No real bank or payment app PDF has been tried.
-- The code for password-locked PDFs has no test yet.
+- Password-locked PDFs opened correctly in a one-off check with one kind of lock. The suite has no test for them yet.
 - The voices were chosen by measuring how far the pitch moves, before anyone had listened to them.

@@ -13,3 +13,4 @@
 - Say only what the statement proves. "You saved ₹500" is false for anyone who also saves elsewhere; "an investment of ₹500" is always true. "Hotel" can be a night's stay. A refund cancels its purchase. Guarded by the last four tests in test/facts.test.js.
 - Four checks in a row found a shop guessed wrongly from one loose word. The guess was the fault, not the list. A shop now has to be known by name or carry a phrase with a single meaning. Everything else is left out of the roast.
 - Off-limits checks run first, always. Putting investments ahead of them let a loan and school fees through.
+- Test data that is too tidy hides faults: a made-up bank code passed where HDFC and SBI codes failed. The refund test now uses the real code shapes.

@@ -75,7 +75,7 @@ test('a person is a person: names, initials and surnames never read as a shop', 
 });
 
 test('a word with a second meaning does not make a treat', () => {
-  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', "Domino's Pizza", 'BigBasket']) assert.ok(!FUN.has(shopOf(n).cat), n);
+  for (const n of ['Hotel Sai Residency', 'Lakshmi Beauty Parlour', 'Lions Club', 'Krishna Arcade', 'Pet Foods', 'Kitchen Appliances', 'Delhi Pub Sch', 'Kartik Bar', 'Momo Devi', 'Airport Lounge', 'Sai Cyber Cafe', 'Internet Cafe', 'Pet Cafe', 'Hair Cafe', 'Sharma Dhaba', 'Punjab Restaurant', 'Swiggy Dineout', 'BigBasket', 'The Little Gym', 'Rahul Fitness Trainer', 'Fitness Equipment Store', 'Gym Wear Shop', 'INOX Steel Traders', 'Bakery Equipments', 'Coffee House Interiors']) assert.ok(!FUN.has(shopOf(n).cat), n);
   for (const n of ['HDFC Mutual Fund', 'Groww', 'Indian Clearing Corp', 'Upstox', 'Groww SIP', 'PPF deposit']) assert.equal(shopOf(n).cat, 'saving', n);
 });
 
@@ -85,6 +85,7 @@ test('money that came back was not spent', () => {
   assert.deepEqual(costs([]), [8, 8028]);
   assert.deepEqual(costs([row(day(20), 'Refund Myntra', 1007, null, 'in'), row(day(21), 'Myntra', 1000, null, 'in')]), [6, 6021]);
   assert.deepEqual(costs([row(day(20), 'Refund Bank transfer', 1007, null, 'in')]), [7, 7021]);
+  assert.deepEqual(costs([row(day(20), 'Refund IRCTC', 333, null, 'in')]), [8, 8028]);
   assert.equal(costs([row(day(20), 'Refund Bank transfer', 333, null, 'in')]), undefined);
   assert.equal(costs([row(day(20), 'Refund Myntra', 333, null, 'in')]), undefined);
 });
@@ -96,4 +97,6 @@ test('one investment is called one investment, never all that was saved', () => 
 test('lunch at a dhaba is not ordering in', () => {
   const month = [...Array.from({ length: 10 }, (_, i) => row(day(i + 1), 'Sharma Dhaba', 180, '13:20')), row(day(3), 'Cult.fit', 1999)];
   assert.deepEqual(findFacts(month), []);
+  const kfc = findFacts(Array.from({ length: 9 }, (_, i) => row(day(i + 1), 'KFC', 400)));
+  assert.deepEqual(kfc.map((x) => x.id), ['regular']);
 });
