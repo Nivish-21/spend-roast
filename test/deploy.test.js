@@ -98,7 +98,7 @@ test('it runs in one region only, whichever one it was born in', () => {
 test('when Railway will not move it to Singapore it goes up where it is', () => {
   fresh();
   const { said, log } = deploy({ FAIL_ON: 'scale' });
-  assert.match(said, /no luck\nRailway refused this step[^]*It is up/);
+  assert.match(said, /no luck\nRailway refused this step or[^]*It is up/);
   assert.ok(log.some((l) => l.startsWith('volume add')));
 });
 

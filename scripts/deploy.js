@@ -19,12 +19,12 @@ const read = (cmd, args) => execFileSync(cmd, args, { cwd: repo, env, encoding: 
 const quiet = (cmd, args) => { try { return read(cmd, args); } catch { return ''; } };
 // The railway command asks questions when it can see a terminal, and here nobody could answer. So it never sees one: what it says
 // is passed on when the step is over.
-function run(args, { input, must = true } = {}) {
+function run(args, { input, must = true, timeout = TIMEOUT_MS } = {}) {
   console.log(`railway ${args.join(' ')}${input ? '   (the value goes in through stdin)' : ''}`);
   if (!go) return;
-  const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28, timeout: TIMEOUT_MS });
+  const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28, timeout });
   process.stdout.write(`${stdout ?? ''}${stderr ?? ''}`);
-  if (status !== 0 && !must) console.log('Railway refused this step. It goes on without it.');
+  if (status !== 0 && !must) console.log('Railway refused this step or did not say it was done. It goes on.');
   else if (status !== 0) stop(`This step failed, so nothing after it was done: railway ${args.slice(0, 2).join(' ')}${error ? ` (${error.code})` : ''}. Put right what it says and run this again; what is already made is not made twice.`);
 }
 const stop = (why) => { console.error(why); process.exit(1); };
@@ -70,6 +70,6 @@ const address = quiet('railway', ['domain', ...on, '--json']).match(/[\w-]+(?:\.
 if (!address) stop('It is up, but the address could not be read. Find it with: railway domain. Then: node scripts/check-live.js https://<address>');
 for (let i = 0; i < 60 && !(await fetch(`https://${address}/healthz`).then((r) => r.ok, () => false)); i++) await new Promise((r) => { setTimeout(r, 5000); });
 const bad = await checkLive(`https://${address}`, { oneRoast: true });
-run(['restart', ...on, '--yes']); // the check used up this address's turns, and they are kept in memory only
+run(['restart', ...on, '--yes'], { must: false, timeout: 60_000 }); // it restarts at once and then never says so; the check used up this address's turns, and they are kept in memory only
 console.log(bad ? `\n${bad} checks failed. Take it down with: railway down --service ${NAME}` : `\nhttps://${address}\nOne thing is left, by hand in Railway: Variables, SARVAM_API_KEY, Seal. After that nobody can read the key back.`);
 process.exitCode = bad ? 1 : 0;
