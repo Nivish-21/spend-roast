@@ -31,8 +31,9 @@ if (!linked) {
   run(['init', '--name', NAME]);
   run(['add', '--service', NAME]);
 }
+run(['service', 'link', NAME]);
 const on = ['--service', NAME];
-if (!go || !quiet('railway', ['volume', ...on, 'list', '--json']).includes(settings.DATA_DIR)) run(['volume', ...on, 'add', '--mount-path', settings.DATA_DIR]);
+if (!go || !quiet('railway', ['volume', 'list', '--json']).includes(settings.DATA_DIR)) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
 run(['variable', 'set', ...Object.entries(settings).map(([k, v]) => `${k}=${v}`), ...on, '--skip-deploys']);
 run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], key || 'the key');
 
@@ -50,5 +51,5 @@ if (!address) stop('It is up, but the address could not be read. Find it with: r
 for (let i = 0; i < 60 && !(await fetch(`https://${address}/healthz`).then((r) => r.ok, () => false)); i++) await new Promise((r) => { setTimeout(r, 5000); });
 const bad = await checkLive(`https://${address}`);
 run(['restart', ...on, '--yes']); // the check used up this address's turns, and they are kept in memory only
-console.log(bad ? `\n${bad} checks failed. Take it down with: railway down` : `\nhttps://${address}`);
+console.log(bad ? `\n${bad} checks failed. Take it down with: railway down --service ${NAME}` : `\nhttps://${address}`);
 process.exitCode = bad ? 1 : 0;
