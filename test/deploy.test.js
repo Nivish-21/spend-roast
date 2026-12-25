@@ -28,10 +28,12 @@ echo "$*" >> $s/log
 [ -n "$FAIL_ON" ] && [[ "$*" == "$FAIL_ON"* ]] && { echo 'no luck'; exit 1; }
 case "$*" in
   whoami) [ -z "$SIGNED_OUT" ] && echo someone;;
-  'status --json') [ -f $s/project ] && cat $s/project;;
-  'service list --json') [ -f $s/service ] && cat $s/service;;
-  'volume list --json') [ -f $s/volume ] && cat $s/volume;;
-  init*) [ -f $s/project ] && echo TWICE >> $s/log; echo '{"name":"spend-roast"}' > $s/project;;
+  'list --json') cat $s/project 2>/dev/null || echo '[]';;
+  'status --json') [ -f $s/linked ] && cat $s/project;;
+  'service list --json') cat $s/service 2>/dev/null || echo '[]';;
+  'volume list --json') cat $s/volume 2>/dev/null || echo '[]';;
+  init*) [ -f $s/project ] && echo TWICE >> $s/log; echo '[{"name":"spend-roast"}]' > $s/project; touch $s/linked;;
+  link*) [ -f $s/project ] && touch $s/linked;;
   add*) [ -f $s/service ] && echo TWICE >> $s/log; echo '[{"name":"spend-roast"}]' > $s/service;;
   'service link'*) [ -f $s/service ];;
   'volume add'*) [ -f $s/volume ] && echo TWICE >> $s/log; echo '[{"mountPath":"/data"}]' > $s/volume;;
@@ -82,6 +84,36 @@ for (const step of STEPS) {
     assert.ok(![...first.log, ...second.log].includes('TWICE'));
   });
 }
+
+for (const look of ['list', 'service list', 'volume list']) {
+  test(`when Railway does not answer "${look}" nothing is made on a guess`, () => {
+    fresh();
+    deploy();
+    const { said, status, log } = deploy({ FAIL_ON: look });
+    assert.equal(status, 1);
+    assert.match(said, /Railway did not answer/);
+    assert.ok(log.at(-1).startsWith(look) && !log.includes('TWICE'));
+    assert.match(deploy().said, UP);
+  });
+}
+
+test('a project made from another folder is found and used, not made again', () => {
+  fresh();
+  deploy();
+  fs.rmSync(path.join(state, 'linked'));
+  const { said, log } = deploy();
+  assert.match(said, UP);
+  assert.ok(log.includes('link --project spend-roast') && !log.includes('TWICE') && !log.some((l) => l.startsWith('init')));
+});
+
+const inTerminal = { darwin: ['-q', '/dev/null', process.execPath, 'scripts/deploy.js', '--go'], linux: ['-qec', `"${process.execPath}" scripts/deploy.js --go`, '/dev/null'] }[process.platform];
+test('typed in a real terminal, no step is asked a question', { skip: !inTerminal || spawnSync('which', ['script']).status !== 0 }, () => {
+  fresh();
+  const { stdout } = spawnSync('script', inTerminal, { stdio: ['ignore', 'pipe', 'pipe'], cwd: repo, encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, TMPDIR: dir, SARVAM_API_KEY: KEY } });
+  assert.match(stdout, UP);
+  assert.ok(!file('log').includes('IT CAN SEE A TERMINAL'));
+  assert.ok(!stdout.includes(KEY));
+});
 
 test('it does not begin signed out, without the key, or with work that is not on GitHub', () => {
   fresh();

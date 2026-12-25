@@ -31,10 +31,15 @@ if (read('git', ['rev-parse', 'HEAD']) !== read('git', ['ls-remote', 'origin', '
 if (go && !key) stop('SARVAM_API_KEY is not in the environment.');
 if (go && !quiet('railway', ['whoami'])) stop('The railway command is missing or not signed in.');
 
-/** Whether Railway already has it, so a second run after a failure goes on from there. */
-const there = (args, name) => go && quiet('railway', [...args, '--json']).includes(`"${name}"`);
+/** Whether Railway already has it, so a second run after a failure goes on from there. No answer is not a no: taken for one,
+ *  a moment without network would make everything a second time. */
+function there(args, name) {
+  if (!go) return false;
+  try { return read('railway', [...args, '--json']).includes(`"${name}"`); } catch { return stop(`Railway did not answer (railway ${args.join(' ')}), so nothing was made. Run this again.`); }
+}
 
-if (!there(['status'], NAME)) run(['init', '--name', NAME]);
+if (!there(['list'], NAME)) run(['init', '--name', NAME]); // this links the folder as well
+else if (!quiet('railway', ['status', '--json']).includes(`"${NAME}"`)) run(['link', '--project', NAME]);
 if (!there(['service', 'list'], NAME)) run(['add', '--service', NAME, '--variables', `NODE_ENV=${settings.NODE_ENV}`]);
 run(['service', 'link', NAME]);
 const on = ['--service', NAME];
