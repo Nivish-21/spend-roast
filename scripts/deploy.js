@@ -11,6 +11,8 @@ import { checkLive } from './check-live.js';
 const go = process.argv.includes('--go');
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const NAME = 'spend-roast';
+const HOME = 'asia-southeast1-eqsg3a'; // Singapore, the closest they have to Sarvam
+const TIMEOUT_MS = 12 * 60_000; // it goes on watching an upload that has already failed, for ever
 const { SARVAM_API_KEY: key, ...env } = process.env; // nothing started from here is given the key
 
 const read = (cmd, args) => execFileSync(cmd, args, { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -20,7 +22,7 @@ const quiet = (cmd, args) => { try { return read(cmd, args); } catch { return ''
 function run(args, { input, must = true } = {}) {
   console.log(`railway ${args.join(' ')}${input ? '   (the value goes in through stdin)' : ''}`);
   if (!go) return;
-  const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28 });
+  const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28, timeout: TIMEOUT_MS });
   process.stdout.write(`${stdout ?? ''}${stderr ?? ''}`);
   if (status !== 0 && !must) console.log('Railway refused this step. It goes on without it.');
   else if (status !== 0) stop(`This step failed, so nothing after it was done: railway ${args.slice(0, 2).join(' ')}${error ? ` (${error.code})` : ''}. Put right what it says and run this again; what is already made is not made twice.`);
@@ -44,11 +46,15 @@ else if (!quiet('railway', ['status', '--json']).includes(`"${NAME}"`)) run(['li
 if (!there(['service', 'list'], NAME)) run(['add', '--service', NAME, '--variables', `NODE_ENV=${settings.NODE_ENV}`]);
 run(['service', 'link', NAME]);
 const on = ['--service', NAME];
-// Singapore, the closest they have to Sarvam. Before the disk, because a disk that has to move takes the page down with it.
-// All the others at none: two copies would each keep a count of the money.
+// Before the disk, because a disk that has to move takes the page down with it. Then the region it was born in is taken away:
+// asking for Singapore only adds it, and two copies would each keep a count of the money.
 const disk = there(['volume', 'list'], settings.DATA_DIR);
-if (!disk) run(['scale', ...on, 'southeast-asia=1', 'us-west=0', 'us-east=0', 'eu-west=0'], { must: false });
-if (!disk) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
+if (!disk) {
+  run(['scale', ...on, `${HOME}=1`], { must: false });
+  const others = Object.values(JSON.parse((go && quiet('railway', ['environment', 'config', '--json'])) || '{}').services ?? {}).flatMap((s) => Object.keys(s.deploy?.multiRegionConfig ?? {})).filter((r) => r !== HOME);
+  if (others.length) run(['scale', ...on, `${HOME}=1`, ...others.map((r) => `${r}=0`)]);
+  run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
+}
 run(['variable', 'set', ...Object.entries(settings).map(([k, v]) => `${k}=${v}`), ...on, '--skip-deploys']);
 run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], { input: key || 'the key' });
 

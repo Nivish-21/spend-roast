@@ -32,6 +32,9 @@ case "$*" in
   'status --json') [ -f $s/linked ] && cat $s/project;;
   'service list --json') cat $s/service 2>/dev/null || echo '[]';;
   'volume list --json') cat $s/volume 2>/dev/null || echo '[]';;
+  'environment config --json') cat $s/regions 2>/dev/null;;
+  scale*=0) echo '{"services":{"x":{"deploy":{"multiRegionConfig":{"asia-southeast1-eqsg3a":{"numReplicas":1}}}}}}' > $s/regions;;
+  scale*) echo '{"services":{"x":{"deploy":{"multiRegionConfig":{"ams":{"numReplicas":1},"asia-southeast1-eqsg3a":{"numReplicas":1}}}}}}' > $s/regions;;
   init*) [ -f $s/project ] && echo TWICE >> $s/log; echo '[{"name":"spend-roast"}]' > $s/project; touch $s/linked;;
   link*) [ -f $s/project ] && touch $s/linked;;
   add*) [ -f $s/service ] && echo TWICE >> $s/log; echo '[{"name":"spend-roast"}]' > $s/service;;
@@ -50,7 +53,7 @@ function deploy(more = {}, args = ['--go']) {
   return { said: r.stdout + r.stderr, status: r.status, log: file('log').trim().split('\n').filter(Boolean) };
 }
 const UP = /^It is up, but the address could not be read/m; // the stand-in has no address, so this is as far as it goes
-const STEPS = ['init', 'add', 'service link', 'scale', 'volume add', 'variable set NODE_ENV', 'variable set SARVAM_API_KEY', 'up', 'domain'];
+const STEPS = ['init', 'add', 'service link', 'scale', 'scale', 'volume add', 'variable set NODE_ENV', 'variable set SARVAM_API_KEY', 'up', 'domain'];
 
 test('without --go nothing is sent, and every step is shown', () => {
   fresh();
@@ -84,6 +87,13 @@ for (const step of STEPS.filter((s) => s !== 'scale')) {
     assert.ok(![...first.log, ...second.log].includes('TWICE'));
   });
 }
+
+test('it runs in one region only, whichever one it was born in', () => {
+  fresh();
+  const { log } = deploy();
+  assert.deepEqual(log.filter((l) => l.startsWith('scale')), ['scale --service spend-roast asia-southeast1-eqsg3a=1', 'scale --service spend-roast asia-southeast1-eqsg3a=1 ams=0']);
+  assert.ok(log.findLastIndex((l) => l.startsWith('scale')) < log.findIndex((l) => l.startsWith('volume add')));
+});
 
 test('when Railway will not move it to Singapore it goes up where it is', () => {
   fresh();
