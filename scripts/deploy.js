@@ -17,12 +17,13 @@ const read = (cmd, args) => execFileSync(cmd, args, { cwd: repo, env, encoding: 
 const quiet = (cmd, args) => { try { return read(cmd, args); } catch { return ''; } };
 // The railway command asks questions when it can see a terminal, and here nobody could answer. So it never sees one: what it says
 // is passed on when the step is over.
-function run(args, input) {
+function run(args, { input, must = true } = {}) {
   console.log(`railway ${args.join(' ')}${input ? '   (the value goes in through stdin)' : ''}`);
   if (!go) return;
   const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28 });
   process.stdout.write(`${stdout ?? ''}${stderr ?? ''}`);
-  if (status !== 0) stop(`This step failed, so nothing after it was done: railway ${args.slice(0, 2).join(' ')}${error ? ` (${error.code})` : ''}. Put right what it says and run this again; what is already made is not made twice.`);
+  if (status !== 0 && !must) console.log('Railway refused this step. It goes on without it.');
+  else if (status !== 0) stop(`This step failed, so nothing after it was done: railway ${args.slice(0, 2).join(' ')}${error ? ` (${error.code})` : ''}. Put right what it says and run this again; what is already made is not made twice.`);
 }
 const stop = (why) => { console.error(why); process.exit(1); };
 
@@ -43,9 +44,13 @@ else if (!quiet('railway', ['status', '--json']).includes(`"${NAME}"`)) run(['li
 if (!there(['service', 'list'], NAME)) run(['add', '--service', NAME, '--variables', `NODE_ENV=${settings.NODE_ENV}`]);
 run(['service', 'link', NAME]);
 const on = ['--service', NAME];
-if (!there(['volume', 'list'], settings.DATA_DIR)) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
+// Singapore, the closest they have to Sarvam. Before the disk, because a disk that has to move takes the page down with it.
+// All the others at none: two copies would each keep a count of the money.
+const disk = there(['volume', 'list'], settings.DATA_DIR);
+if (!disk) run(['scale', ...on, 'southeast-asia=1', 'us-west=0', 'us-east=0', 'eu-west=0'], { must: false });
+if (!disk) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
 run(['variable', 'set', ...Object.entries(settings).map(([k, v]) => `${k}=${v}`), ...on, '--skip-deploys']);
-run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], key || 'the key');
+run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], { input: key || 'the key' });
 
 // Only what is in the commit goes up: no ledger, no notes, nothing else that lies in this folder.
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-deploy-'));

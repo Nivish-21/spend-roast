@@ -50,7 +50,7 @@ function deploy(more = {}, args = ['--go']) {
   return { said: r.stdout + r.stderr, status: r.status, log: file('log').trim().split('\n').filter(Boolean) };
 }
 const UP = /^It is up, but the address could not be read/m; // the stand-in has no address, so this is as far as it goes
-const STEPS = ['init', 'add', 'service link', 'volume add', 'variable set NODE_ENV', 'variable set SARVAM_API_KEY', 'up', 'domain'];
+const STEPS = ['init', 'add', 'service link', 'scale', 'volume add', 'variable set NODE_ENV', 'variable set SARVAM_API_KEY', 'up', 'domain'];
 
 test('without --go nothing is sent, and every step is shown', () => {
   fresh();
@@ -72,7 +72,7 @@ test('every step is done once and in order, the key only through stdin, and only
   assert.equal(fs.readdirSync(dir).filter((f) => f.startsWith('spend-roast-deploy-')).length, 0);
 });
 
-for (const step of STEPS) {
+for (const step of STEPS.filter((s) => s !== 'scale')) {
   test(`when "${step}" fails everything stops there, and a second run finishes without making anything twice`, () => {
     fresh();
     const first = deploy({ FAIL_ON: step });
@@ -84,6 +84,13 @@ for (const step of STEPS) {
     assert.ok(![...first.log, ...second.log].includes('TWICE'));
   });
 }
+
+test('when Railway will not move it to Singapore it goes up where it is', () => {
+  fresh();
+  const { said, log } = deploy({ FAIL_ON: 'scale' });
+  assert.match(said, /no luck\nRailway refused this step[^]*It is up/);
+  assert.ok(log.some((l) => l.startsWith('volume add')));
+});
 
 for (const look of ['list', 'service list', 'volume list']) {
   test(`when Railway does not answer "${look}" nothing is made on a guess`, () => {
