@@ -8,19 +8,22 @@ import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
 import { roast as writeRoast } from './roast.js';
 import { lastFullMonth } from './month.js';
-import { left, parsePages } from './sarvam.js';
+import { left, accounts, parsePages } from './sarvam.js';
 import { rowsFromScan } from './scan.js';
 import { PEOPLE, recorded } from './people.js';
 import { LANGUAGES, anyVoice, say as sayAloud } from './voice.js';
-import { limiter, gate, visitor } from './limits.js';
+import { limiter, gate, visitor, LIMITS } from './limits.js';
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
 const VOICE_WAIT_MS = 8000; // the default: a voice takes one or two seconds; past this the roast goes on in writing
-const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
+export const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
 const MAX_PICTURES = 4;
 const SCAN_NEEDS_RS = 12; // reading a scan costs four roasts, so it stops first and leaves the rest for them
 const FORM_ROOM = 64 * 1024; // the password, the language and the form's own wrapping
+// How many days Sarvam keeps a picture, as its account's owner set it there. Until that is known pictures are not taken at all.
+const KEPT_DAYS = Number(process.env.SCANS_KEPT_DAYS) > 0 ? Number(process.env.SCANS_KEPT_DAYS) : 0;
+
+/** Said only when pictures are open, so with a number; without one it promises nothing. */
+export const keeps = (days) => (days ? `for up to ${days === 1 ? 'a day' : `${days} days`}` : 'for a while');
 
 // What a visitor reads when something does not work. Nothing else about a fault ever leaves the server.
 export const SAY = {
@@ -31,8 +34,8 @@ export const SAY = {
   'wrong-password': 'That password did not open it. Banks often use your name and date of birth, or your customer ID.',
   broken: 'This PDF would not open. Download it again from your bank or UPI app and give it another go.',
   'too-slow': 'This one took too long to read. Download just last month and try again.',
-  picture: 'There is no text in this one, so it is a picture and Sarvam has to read it, and keeps it for up to 45 days. Cover your name and account number first.',
-  'not-agreed': 'Sarvam keeps pictures for up to 45 days. Tick the box if that is all right, or use the PDF from your bank, which we read ourselves.',
+  picture: `There is no text in this one, so it is a picture and Sarvam has to read it, and keeps it ${keeps(KEPT_DAYS)}. Cover your name and account number first.`,
+  'not-agreed': `Sarvam keeps pictures ${keeps(KEPT_DAYS)}. Tick the box if that is all right, or use the PDF from your bank, which we read ourselves.`,
   'not-a-picture': 'Pictures have to be PNG or JPG.',
   'too-many-pictures': `Up to ${MAX_PICTURES} pages at a time. One month is all this needs.`,
   'no-scans': 'There is no text to read in this one. It may be a picture, and those are not open yet. The PDF straight from your bank or UPI app is what this needs.',
@@ -69,7 +72,7 @@ function pageFiles(dir) {
     const full = path.join(f.parentPath, f.name);
     const body = fs.readFileSync(full);
     const url = `/${path.relative(dir, full).split(path.sep).join('/')}`;
-    files.set(url === '/index.html' ? '/' : url, { body, type, tag: `"${crypto.createHash('sha256').update(body).digest('hex').slice(0, 16)}"` });
+    files.set(url.replace(/(\/index)?\.html$/, '') || '/', { body, type, tag: `"${crypto.createHash('sha256').update(body).digest('hex').slice(0, 16)}"` });
   }
   return files;
 }
@@ -106,12 +109,13 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, scans = process.env.SCANS === 'on', behindProxy = process.env.BEHIND_PROXY === '1', now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, books = accounts, scans = KEPT_DAYS > 0, visitorHeader = process.env.VISITOR_HEADER?.toLowerCase(), now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
   const files = pageFiles(dir);
-  const mayAsk = limiter([[300, 10 * MINUTE]], now); // a hall full of people shares one address, and a recorded roast costs nothing
-  const mayRead = limiter([[12, HOUR], [40, 24 * HOUR]], now);
-  const mayPay = limiter([[6, HOUR], [15, 24 * HOUR]], now); // roasts that cost money
-  const mayScan = limiter([[3, 24 * HOUR]], now);
+  const mayAsk = limiter(LIMITS.asks, now);
+  const mayRead = limiter(LIMITS.statements, now);
+  const mayPay = limiter(LIMITS.paid, now);
+  const mayScan = limiter(LIMITS.scans, now);
+  const taking = gate(4, 12); // a file is held in memory while it arrives, up to 10 MB and its copies
   const reading = gate(2, 6); // each statement may take 192 MB while it is read
 
   // The words go out as soon as they are true, the voice a second or two later, on the same answer: one JSON object to a line.
@@ -184,7 +188,9 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
 
   async function statement(req, res, who) {
     if (!mayRead(who)) throw new Told('slow', 429);
-    const { file, password, language, seen, agreed, pictures } = await formOf(req);
+    const form = await taking(() => formOf(req));
+    if (form.busy) throw new Told('busy', 503);
+    const { file, password, language, seen, agreed, pictures } = form.value;
     if (!file && !pictures.length) throw new Told('no-file');
     const turn = await reading(() => (pictures.length ? readPictures(who, pictures, agreed) : read(file, password)));
     if (turn.busy) throw new Told('busy', 503);
@@ -202,6 +208,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     const url = new URL(req.url, 'http://here');
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (url.pathname === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+      if (url.pathname === '/api/spend') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify({ ...books(), roast: LIVE_ROAST_RS, visitor: LIMITS }));
       const f = files.get(url.pathname);
       // A person who mistyped the address gets the page, not a line of code.
       if (!f && String(req.headers.accept).includes('text/html')) return res.writeHead(302, { ...HEADERS, location: '/' }).end();
@@ -214,7 +221,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     // Another site must not spend a visitor's turns or our money.
     const site = req.headers['sec-fetch-site'];
     if (site && site !== 'same-origin') throw new Told('nowhere', 403);
-    const who = visitor(req, behindProxy);
+    const who = visitor(req, visitorHeader);
     if (!mayAsk(who)) throw new Told('slow', 429);
     if (url.pathname === '/api/sample') return sample(req, res, who, url.searchParams);
     if (url.pathname === '/api/statement') return statement(req, res, who);
@@ -239,6 +246,11 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // On Railway the ledger has to be on the disk that is kept. Without it every restart would forget what was spent.
+  if (process.env.RAILWAY_ENVIRONMENT_ID && process.env.RAILWAY_VOLUME_MOUNT_PATH !== process.env.DATA_DIR) {
+    console.error('No kept disk at DATA_DIR, so this does not start.');
+    process.exit(1);
+  }
   const port = Number(process.env.PORT || 4173);
   process.on('unhandledRejection', (e) => note('unhandled', e));
   makeServer().listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Spend Roast on http://localhost:${port}`));

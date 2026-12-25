@@ -1,0 +1,8 @@
+{
+  "NODE_ENV": "production",
+  "HOST": "0.0.0.0",
+  "DATA_DIR": "/data",
+  "SPEND_LIMIT_RS": "40",
+  "DAY_LIMIT_RS": "8",
+  "VISITOR_HEADER": "x-real-ip"
+}

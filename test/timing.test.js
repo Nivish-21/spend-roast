@@ -49,3 +49,14 @@ test('the picture reads in the order the voice speaks, with the figure once', ()
   assert.deepEqual(around(['₹14 cashback कमाया।', '₹49,346 उड़ाए।', 'x'], '₹49,346'), [['₹14 cashback कमाया।'], ['उड़ाए।', 'x']]);
   assert.deepEqual(around(['कुछ नहीं।'], null), [[], ['कुछ नहीं।']]);
 });
+
+test('letters that never come are waited for so long and no longer, and a font that fails is no fault', async (t) => {
+  const { letters } = await import('../public/picture.js');
+  t.after(() => { delete globalThis.document; });
+  for (const load of [() => new Promise(() => {}), async () => { throw new Error('no font'); }, () => { throw new Error('no such thing here'); }]) {
+    globalThis.document = { fonts: { load } };
+    const from = Date.now();
+    await letters(['a', 'b'], 'x', 40);
+    assert.ok(Date.now() - from < 1000);
+  }
+});

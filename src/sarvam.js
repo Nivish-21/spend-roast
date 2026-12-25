@@ -18,37 +18,52 @@ export class SarvamError extends Error {
 }
 
 const ledger = path.join(DATA, 'spend.jsonl');
-let held = 0; // rupees promised to calls still in flight
+const TORN_RS = 3; // a line cut off by a crash is counted as more than any one call may cost
 
 /** Rupees spent since the ledger began, or since a moment written the way the ledger writes it. */
 export function spent(since = '') {
-  if (!fs.existsSync(ledger)) return 0;
-  return fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).reduce((t, l) => (l.at >= since ? t + l.rs : t), 0);
+  let text;
+  try { text = fs.readFileSync(ledger, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? 0 : Infinity; } // cannot tell what was spent: spend nothing
+  const total = text.split('\n').filter(Boolean).reduce((t, line) => {
+    let l = null;
+    try { l = JSON.parse(line); } catch {}
+    return Number.isFinite(l?.rs) ? t + (l.at >= since ? l.rs : 0) : t + TORN_RS;
+  }, 0);
+  return +total.toFixed(5);
+}
+
+function write(what, rs) {
+  // On a line of its own even when the one before was cut off.
+  try { fs.mkdirSync(DATA, { recursive: true }); fs.appendFileSync(ledger, `\n${JSON.stringify({ at: new Date().toISOString(), what, rs: +rs.toFixed(5) })}\n`); } catch (e) { throw new SpendLimit(`the ledger cannot be written: ${e.code}`); }
+}
+
+/** For the page that shows it. */
+export function accounts() {
+  const today = new Date().toISOString().slice(0, 10);
+  return { spent: spent(), limit: LIMIT_RS, today: spent(today), dayLimit: DAY_LIMIT_RS };
 }
 
 /** Rupees that may still be spent: under the whole limit, and under today's, so one busy day cannot use up the rest. */
 export function left() {
-  const today = new Date().toISOString().slice(0, 10);
-  return Math.min(LIMIT_RS - spent(), DAY_LIMIT_RS - spent(today)) - held;
+  const a = accounts();
+  return Math.min(a.limit - a.spent, a.dayLimit - a.today);
 }
 
+/** The most a call can cost is written down before it is sent, and put right when its price is known. So calls at the same
+ *  moment cannot pass the limit together, a crash half way leaves too much counted and never too little, and with no ledger
+ *  to write in nothing is sent. */
 async function paid(what, worstRs, run) {
   const worst = worstRs * GST;
   if (worst > left()) throw new SpendLimit(`Rs ${left().toFixed(2)} left under the limit, this call could cost Rs ${worst.toFixed(2)}`);
-  held += worst;
-  const count = (rs) => {
-    fs.mkdirSync(DATA, { recursive: true });
-    fs.appendFileSync(ledger, `${JSON.stringify({ at: new Date().toISOString(), what, rs: +(rs * GST).toFixed(5) })}\n`);
-  };
+  write(what, worst);
+  const putRight = (rs) => { try { write(`${what}, put right`, rs * GST - worst); } catch {} }; // failing that, the most it could cost stays counted
   try {
     const { value, rs } = await run();
-    count(rs);
+    putRight(rs);
     return value;
   } catch (e) {
-    if (!(e instanceof SarvamError) || e.billed) count(worstRs); // no answer heard: it may have been billed, so count it as if it was
+    if (e instanceof SarvamError && !e.billed) putRight(0); // any other fault: no answer was heard, it may have been billed, so it stays counted
     throw e;
-  } finally {
-    held -= worst;
   }
 }
 
@@ -66,6 +81,7 @@ async function call(url, body, timeoutMs, headers = {}) {
     failed = 0;
     return answer;
   } catch (e) {
+    if (e.status === 402) console.error(new Date().toISOString(), 'Sarvam says there is no credit left');
     if (!(e instanceof SarvamError) || e.status >= 500) failed++;
     if (failed >= 3) { failed = 2; restUntil = Date.now() + REST_MS; }
     throw e;
@@ -129,7 +145,7 @@ export async function speak({ keep = false, text, speaker, language, pace = 1, p
 const PARSE_WAIT_MS = 90_000;
 
 /** Sarvam's Document AI reads pages that have no text in them. files: [{ bytes, name, type, pages }]. Returns its pages of
- *  blocks as they come. Sarvam keeps what it is sent for up to 45 days, so the person is asked first; see server.js. */
+ *  blocks as they come. Sarvam keeps what it is sent for as long as the account's owner set, so the person is asked first; see server.js. */
 export function parsePages(files) {
   const pages = files.reduce((t, f) => t + f.pages, 0);
   return paid('document reading', pages * PRICE.parsePage, async () => {

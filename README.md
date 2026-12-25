@@ -37,11 +37,36 @@ Node 22.13 or newer.
     npm test
     npm start
 
-Then open http://localhost:4173. The tests need no key and call nothing, and the recorded roasts play without one. To write and speak new ones, set `SARVAM_API_KEY` in the environment. Every call is priced before it is sent, and calls stop at `SPEND_LIMIT_RS` (60 rupees unless you change it) or at `DAY_LIMIT_RS` for one day.
+Then open http://localhost:4173. The tests need no key and call nothing, and the recorded roasts play without one. To write and speak new ones, set `SARVAM_API_KEY` in the environment.
 
 No statement at hand? `samples/kabir.pdf` is one, for an invented person at an invented bank.
 
-Other settings: `PORT`, `HOST`, `DATA_DIR` (where the spending ledger is kept), `BEHIND_PROXY=1` when a proxy adds the visitor's address, and `SCANS=on`.
+Other settings:
+
+| Setting | What it does |
+|---|---|
+| `SPEND_LIMIT_RS`, `DAY_LIMIT_RS` | The most to spend at Sarvam in all (60 rupees unless you change it) and in one day |
+| `DATA_DIR` | Where the spending ledger is kept. It has to survive a restart |
+| `VISITOR_HEADER` | The header your host writes the visitor's address in, such as `x-real-ip`. Leave it out when nothing stands in front of the server |
+| `FIRST_VOICE` | One of the voices in `src/voice.js`, to be heard first |
+| `SCANS_KEPT_DAYS` | How many days Sarvam keeps a picture, as set in your Sarvam account. Pictures are refused without it |
+| `PORT`, `HOST` | Where it listens |
+
+## Who can spend the money
+
+- The most a call can cost is written in the ledger before it is sent, and corrected when its price is known (`src/sarvam.js`). A crash can only leave too much counted. If the ledger cannot be read or written, nothing is sent.
+- One visitor gets 4 roasts an hour and 6 a day that cost money, and 12 statements an hour (`src/limits.js`).
+- When the money or the turns run out, a real statement is still roasted, in writing, and the invented people play a recording.
+- `/spend` shows what has been spent and these limits, from the server's own count.
+- `test/hostile.test.js` plays ten days of an attack from hundreds of addresses against the real limits, with a stand-in for Sarvam that adds up what it would have charged.
+
+## Put it on a server
+
+It is one Node process and one small file, so the host has to keep a disk between restarts and run a single copy. `scripts/production.json` holds the settings.
+
+    node scripts/rehearse.js                    # the last commit with those settings, on this computer, without a key
+    node scripts/deploy.js                      # prints the steps for Railway and does nothing
+    node scripts/check-live.js https://address  # tries a running one from outside, for free
 
 ## Not built yet
 

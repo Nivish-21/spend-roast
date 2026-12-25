@@ -1,7 +1,7 @@
 import { ask, sampleUrl, statementForm, Trouble } from './ask.js';
 import { wake, load, play } from './sound.js';
 import { figure } from './timing.js';
-import { draw } from './picture.js';
+import { draw, letters } from './picture.js';
 import { told, credit, gaps, capSum } from './claims.js';
 
 const $ = (id) => document.getElementById(id);
@@ -229,6 +229,7 @@ function showWords(r, language) {
   $('words').replaceChildren(...linesOf(r).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
   $('share').hidden = false;
   $('shared').textContent = 'No salary, balance or person\'s name is in the picture.';
+  for (const id of ['picture', 'save']) $(id).hidden = false;
   draw(r, language, figure(r.lines, now.clip.words)?.text, !r.quiet).then((blob) => {
     if (now.roast !== r) return;
     now.picture = new File([blob], 'spend-roast.png', { type: 'image/png' });
@@ -236,6 +237,10 @@ function showWords(r, language) {
     $('picture').src = URL.createObjectURL(blob);
     $('picture').alt = 'The roast as a picture to share';
     $('save').textContent = canShare() ? 'Share the picture' : 'Save the picture';
+  }).catch(() => { // no picture, so no button for one; the words can still be copied
+    if (now.roast !== r) return;
+    for (const id of ['picture', 'save']) $(id).hidden = true;
+    $('shared').textContent = 'The picture could not be drawn here. The words can still be copied.';
   });
 }
 
@@ -277,9 +282,7 @@ async function start() {
     const voice = (await parts.next()).value;
     if (!voice.audio) roast.quiet = voice.say;
     const clip = await load(voice.audio, linesOf(roast));
-    // The letters are worth a second's wait and no more: a font that does not come must not cost anyone their roast.
-    const letters = document.fonts.load('900 40px Noto', linesOf(roast).join('')).catch(() => {});
-    await Promise.all([beat, Promise.race([letters, wait(1000)])]);
+    await Promise.all([beat, letters(['900 40px Noto'], linesOf(roast).join(''), 1000)]);
     if (trip.signal.aborted) return;
     Object.assign(now, { roast, clip, picture: null });
     perform();

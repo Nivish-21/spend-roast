@@ -38,9 +38,12 @@ export function around(lines, figure) {
   return [[...lines.slice(0, l), ...words(pre)], [...words(post.join(figure).replace(/^-/, '')), ...lines.slice(l + 1)]];
 }
 
+/** Waits for the letters, but not for ever: a font that does not come must cost nobody their roast or their picture. */
+export const letters = (fonts, text, ms) => Promise.race([Promise.allSettled(fonts.map(async (f) => document.fonts.load(f, text))), new Promise((r) => { setTimeout(r, ms); })]);
+
 export async function draw(roast, language, figure, voiced = true) {
   const text = [...roast.lines, roast.cap].join(' ');
-  await Promise.all(['900 extra-condensed 40px Noto', '800 condensed 40px Noto'].map((f) => document.fonts.load(f, `${text} ₹0`)));
+  await letters(['900 extra-condensed 40px Noto', '800 condensed 40px Noto'], `${text} ₹0`, 3000);
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const c = canvas.getContext('2d');
   const leading = language === 'tamil' ? 1.42 : 1.34;

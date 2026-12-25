@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { rowsFromScan } from './scan.js';
 import { again } from './roast.js';
+import { FIRST_VOICE } from './voice.js';
 
 const at = (f) => new URL(`../samples/${f}`, import.meta.url);
 
@@ -20,10 +21,11 @@ export const RECORDED = JSON.parse(fs.readFileSync(at('recorded.json'), 'utf8'))
   roast: again(PEOPLE[r.person].rows, r),
 }));
 
-/** One recorded roast for this person: one they have not heard, or any when they have heard them all and repeats are allowed. */
-export function recorded(person, language, seen = [], repeat = false, random = Math.random) {
+/** One recorded roast for this person: one they have not heard, or any when they have heard them all and repeats are allowed.
+ *  The chosen voice goes first where it has one. */
+export function recorded(person, language, seen = [], repeat = false, random = Math.random, first = FIRST_VOICE) {
   const theirs = RECORDED.filter((r) => r.person === person && r.language === language);
   const fresh = theirs.filter((r) => !seen.includes(r.roast.id));
   const from = fresh.length || !repeat ? fresh : theirs;
-  return from[Math.floor(random() * from.length)] ?? null;
+  return from.find((r) => r.speaker === first) ?? from[Math.floor(random() * from.length)] ?? null;
 }

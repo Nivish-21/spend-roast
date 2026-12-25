@@ -26,6 +26,12 @@ test('every failure is a sentence, never a raw fault', async () => {
   assert.doesNotMatch(said.map(([, m]) => m).join(), /never left|not sent|still on|this phone/i);
 });
 
+test('an answer that is not in our words is not repeated, and says what to do', async () => {
+  for (const f of [answer(['<html>502 Bad Gateway nginx'], 502), answer(['Application failed to respond'], 502)]) {
+    await assert.rejects(all(f), { code: 'lost', message: 'The roast did not come back. Check your connection and try again.' });
+  }
+});
+
 test('a line of trouble half way is trouble, and being read is not yet a roast', async () => {
   await assert.rejects(all(answer(['{"type":"read","payments":3}\n{"type":"trouble","code":"too-clean","say":"Nothing to roast."}\n'])), { code: 'too-clean', message: 'Nothing to roast.' });
   await assert.rejects(all(answer(['{"type":"read","payments":3}\n'])), { code: 'lost' });

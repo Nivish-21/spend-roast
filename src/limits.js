@@ -1,5 +1,16 @@
 // How often one visitor may ask. Kept in memory only, so no address is ever written down.
 const MOST_VISITORS = 20_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** What one visitor may do: [how many, in how many ms]. The page at /spend shows these same numbers. */
+export const LIMITS = {
+  asks: [[300, 10 * MINUTE]], // a hall full of people shares one address, and a recorded roast costs nothing
+  statements: [[12, HOUR], [40, DAY]],
+  paid: [[4, HOUR], [6, DAY]], // roasts that cost money: six at the dearest stay under one day's money, so nobody can use up a day for everyone else
+  scans: [[3, DAY]],
+};
 
 /** rules: [[how many, in how many ms], ...]. Returns take(who): true and counted, or false and not counted. */
 export function limiter(rules, now = Date.now) {
@@ -32,9 +43,10 @@ export function gate(most, line) {
   };
 }
 
-/** Who is asking. Behind a proxy the address it added is the last one in the list; the ones before it are the visitor's own claim. */
-export function visitor(req, behindProxy) {
-  const from = (behindProxy && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim()) || req.socket.remoteAddress || 'unknown';
+/** Who is asking. header: the one the host in front of us writes the address in, or nothing when there is no host in front.
+ *  In a list the last address is the one the host added; those before it are the visitor's own claim. */
+export function visitor(req, header) {
+  const from = (header && String(req.headers[header] ?? '').split(',').at(-1).trim()) || req.socket.remoteAddress || 'unknown';
   const ip = from.replace(/^::ffff:/i, '').replace(/^\[([^\]]+)\].*$/, '$1').replace(/^([\d.]+):\d+$/, '$1'); // some proxies add the port, and it changes every time
   return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; // one home has a whole /64 of IPv6
 }

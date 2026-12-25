@@ -140,6 +140,13 @@ test('scans stop before the money for roasts is touched, and a visitor gets thre
   assert.deepEqual([await code(base), await code(base), await code(base), await code(base)], ['ok', 'ok', 'ok', 'no-scans']);
 });
 
+test('while pictures are off, a PDF with no text is told so, with what to bring instead', async (t) => {
+  const res = await upload(await open(t, { scans: false }), made.makePdf([[]]));
+  assert.equal(res.status, 422);
+  assert.deepEqual(await res.json(), { code: 'no-scans', say: SAY['no-scans'] });
+  assert.match(SAY['no-scans'], /PDF straight from your bank/);
+});
+
 test('a fault nobody expected says only that it was ours', async (t) => {
   t.mock.method(console, 'error', () => {});
   const base = await open(t, { read: broke });
@@ -165,10 +172,10 @@ test('odd requests are turned away and the server stays up', async (t) => {
 
 test('one visitor runs out of turns, another does not', async (t) => {
   let voiced = 0;
-  const base = await open(t, { behindProxy: true, read: async () => ({ rows: PEOPLE.kabir.rows, badPages: [], unread: 0 }), voice: async () => (voiced++, Buffer.from('mp3')) });
+  const base = await open(t, { visitorHeader: 'x-forwarded-for', read: async () => ({ rows: PEOPLE.kabir.rows, badPages: [], unread: 0 }), voice: async () => (voiced++, Buffer.from('mp3')) });
   const from = (ip) => upload(base, pdf, {}, { 'x-forwarded-for': `6.6.6.6, ${ip}` });
   for (let i = 0; i < 12; i++) assert.equal((await from('1.1.1.1')).status, 200);
-  assert.equal(voiced, 6); // the rest came in writing
+  assert.equal(voiced, 4); // the rest came in writing
   assert.equal((await from('1.1.1.1')).status, 429);
   assert.equal((await from('2.2.2.2')).status, 200);
 });
@@ -190,11 +197,11 @@ test('the limiter forgets after its time, and the gate lets a few in and tells t
 
 test('a visitor cannot pick their own address', () => {
   const req = (xff, ip = '9.9.9.9') => ({ headers: { 'x-forwarded-for': xff }, socket: { remoteAddress: ip } });
-  assert.equal(visitor(req('1.2.3.4'), false), '9.9.9.9');
-  assert.equal(visitor(req('spoofed, 5.5.5.5:443'), true), '5.5.5.5');
-  assert.equal(visitor(req('[2001:db8:1:2::1]:443'), true), visitor(req('[2001:db8:1:2::9]:80'), true));
-  assert.equal(visitor(req(undefined, '::ffff:7.7.7.7'), true), '7.7.7.7');
-  assert.equal(visitor(req('2001:db8:1:2:aaaa::1'), true), visitor(req('2001:db8:1:2:bbbb::2'), true));
+  assert.equal(visitor(req('1.2.3.4'), undefined), '9.9.9.9');
+  assert.equal(visitor(req('spoofed, 5.5.5.5:443'), 'x-forwarded-for'), '5.5.5.5');
+  assert.equal(visitor(req('[2001:db8:1:2::1]:443'), 'x-forwarded-for'), visitor(req('[2001:db8:1:2::9]:80'), 'x-forwarded-for'));
+  assert.equal(visitor(req(undefined, '::ffff:7.7.7.7'), 'x-forwarded-for'), '7.7.7.7');
+  assert.equal(visitor(req('2001:db8:1:2:aaaa::1'), 'x-forwarded-for'), visitor(req('2001:db8:1:2:bbbb::2'), 'x-forwarded-for'));
 });
 
 test('a locked statement asks for its password, says when it is wrong, and opens with the right one', async (t) => {
@@ -215,9 +222,10 @@ test('what goes to Sarvam is the few facts of one joke: no name, no salary, no b
     sent.push([String(url), JSON.parse(o.body)]);
     return new Response(JSON.stringify(String(url).includes('chat') ? { choices: [{ message: { content: '{"plan":"x","lines":["x"]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } : { audios: ['bXAz'] }));
   };
-  const base = await open(t, { write: roast, voice: say });
+  let hour = 0; // one an hour, or the visitor's paid turns run out
+  const base = await open(t, { write: roast, voice: say, now: () => hour * 3_600_000 });
   const shown = [];
-  for (let i = 0; i < 6; i++) shown.push((await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' })))[1]);
+  for (let i = 0; i < 6; i++, hour++) shown.push((await lines(await upload(base, pdf, { language: i % 2 ? 'tamil' : 'hinglish' })))[1]);
   assert.equal(sent.length, 6 * 4); // three drafts and a voice, each time
   for (const r of shown) assert.ok(sent.some(([, b]) => b.messages?.at(-1).content === `Facts (all of them true, nothing else is known):\n${r.given.facts.map((f) => `- ${f}`).join('\n')}\n\nThe joke: ${r.given.joke}`), 'the page shows exactly what was sent');
   for (const [url, body] of sent) {
