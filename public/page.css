@@ -117,7 +117,7 @@ details ul { padding: 8px 0 8px 18px; }
 #words p + p { margin-top: 6px; }
 #picture { width: 100%; max-width: 300px; height: auto; display: block; background: var(--card); }
 footer { color: var(--quiet); font-size: 13.5px; padding-block: 28px; margin-top: auto; }
-footer a { color: var(--light); }
+footer a { color: var(--light); display: inline-flex; align-items: center; min-height: 44px; margin-right: 24px; }
 body[data-at='show'] .choose, body[data-at='show'] footer { visibility: hidden; }
 body:not([data-at='door']) .choose { display: none; }
 
@@ -164,6 +164,6 @@ body:not([data-at='door']) .choose { display: none; }
 a.mark { color: inherit; text-decoration: none; display: flex; align-items: center; }
 body[data-at='spend'] .proof h2:not(:first-child) { margin-top: 28px; }
 body[data-at='spend'] main { display: block; }
-body[data-at='spend'] th { height: 48px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; font-size: 15px; padding-right: 16px; }
+body[data-at='spend'] th { height: 48px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; font-size: 15px; padding: 0 16px 0 0; }
 body[data-at='spend'] td { color: var(--light); font-weight: 700; white-space: normal; }
 @media (min-width: 1000px) { body[data-at='spend'] .proof { padding-top: 28px; max-width: 640px; } }

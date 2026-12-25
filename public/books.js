@@ -7,7 +7,7 @@ const every = ([most, ms]) => {
   const minutes = ms / 60_000;
   const [size, unit] = UNITS.find(([m]) => minutes % m === 0);
   const n = minutes / size;
-  return `${most} ${n === 1 ? (unit === 'hour' ? 'an' : 'a') : 'every'} ${n === 1 ? unit : `${n} ${unit}s`}`;
+  return `${most} ${n === 1 ? (unit === 'hour' ? 'an' : 'a') : 'every'} ${n === 1 ? unit : `${n} ${unit}s`}`.replaceAll(' ', '\u00a0'); // stays on one line
 };
 const rule = (list) => list.map(every).join(', ');
 
