@@ -32,7 +32,23 @@ test('the voice is a setting, and a misspelt one stops the start', () => {
   assert.throws(() => withSetting({ FIRST_VOICE: 'gokul' }, code));
 });
 
-test('pictures open only with a number of days, and every sentence about them says that number', () => {
+test('however long Sarvam keeps pictures, a scanned statement is told what to bring, and no picture is taken, with the production limits', async () => {
+  const code = `
+    import settings from './scripts/production.json' with { type: 'json' };
+    Object.assign(process.env, settings, { DATA_DIR: './.data/none' });
+    const { makeServer } = await import('./src/server.js');
+    const { makePdf } = await import('./test/look-alikes.js');
+    let sent = 0;
+    const { readStatement } = await import('./src/statement.js'); // not in its thread, which cannot start from code given on a command line
+    const s = makeServer({ read: readStatement, scan: async () => { sent++; } });
+    await new Promise((go) => s.listen(0, '127.0.0.1', go));
+    const ask = async (field, bytes) => { const f = new FormData(); f.set(field, new File([bytes], 'x')); f.set('agreed', 'yes'); return (await (await fetch('http://127.0.0.1:' + s.address().port + '/api/statement', { method: 'POST', body: f })).json()).code; };
+    console.log(JSON.stringify([await ask('file', makePdf([[]])), await ask('page', Buffer.from('89504e470d0a1a0a0000', 'hex')), sent]));
+    process.exit();`;
+  for (const days of ['', '1', '30', '45']) assert.deepEqual(withSetting({ SCANS_KEPT_DAYS: days }, code), ['no-scans', 'no-scans', 0], days);
+});
+
+test('every sentence about pictures says the number of days that is set, or none', () => {
   const code = "import { SAY } from './src/server.js'; console.log(JSON.stringify([SAY.picture, SAY['not-agreed']]))";
   for (const [days, said] of [['1', 'for up to a day'], ['30', 'for up to 30 days']]) for (const s of withSetting({ SCANS_KEPT_DAYS: days }, code)) assert.ok(s.includes(said), s);
   for (const days of ['', '0', '-3', 'on', 'forever']) for (const s of withSetting({ SCANS_KEPT_DAYS: days }, code)) assert.doesNotMatch(s, /\d|NaN|up to/);

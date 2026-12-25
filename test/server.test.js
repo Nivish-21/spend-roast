@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -180,12 +181,16 @@ test('a refusal waits until the browser has finished sending, or it would never 
   assert.ok(heard.includes(SAY.slow));
 });
 
+/** The status for a path no browser would send as it is. */
+const raw = (base, path) => new Promise((yes, no) => { http.get({ port: new URL(base).port, path }, (res) => { res.resume(); yes(res.statusCode); }).on('error', no); });
+
 test('odd requests are turned away and the server stays up', async (t) => {
   const base = await open(t);
   const post = (p, o) => fetch(base + p, { method: 'POST', ...o });
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
   assert.equal((await fetch(`${base}/%2e%2e/src/server.js`)).status, 404);
   assert.equal((await fetch(`${base}/%zz`)).status, 404);
+  for (const path of ['//', '///x', '//evil.example/', 'http://evil.example/', '*']) assert.equal(await raw(base, path), 404, path);
   assert.equal((await post('/api/sample?who=__proto__')).status, 404);
   assert.equal((await post('/api/sample?who=constructor')).status, 404);
   assert.equal((await post('/api/statement', { body: 'x', headers: { 'content-type': 'multipart/form-data' } })).status, 400);

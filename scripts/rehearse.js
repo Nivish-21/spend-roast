@@ -37,7 +37,11 @@ try {
   execFileSync('tar', ['-x', '-C', app], { input: execFileSync('git', ['archive', 'HEAD'], { cwd: repo, maxBuffer: 1 << 28 }) });
   fs.cpSync(path.join(repo, 'node_modules'), path.join(app, 'node_modules'), { recursive: true });
   child = await start({ RAILWAY_VOLUME_MOUNT_PATH: '' });
-  console.log(await child.gone === 1 ? 'ok   without the kept disk it refuses to start' : 'FAIL it started without the kept disk');
+  // Started all the same, it would run for ever, so it is given ten seconds.
+  const refused = await Promise.race([child.gone, new Promise((r) => { setTimeout(r, 10_000); })]) === 1;
+  console.log(`${refused ? 'ok  ' : 'FAIL'} without the kept disk it refuses to start`);
+  child.kill('SIGKILL');
+  await child.gone;
   child = await start();
   await waitFor(`http://127.0.0.1:${PORT}/healthz`);
   await new Promise((r) => { edge.listen(EDGE, '127.0.0.1', r); });
@@ -48,7 +52,7 @@ try {
   child = await start();
   await waitFor(`http://127.0.0.1:${PORT}/healthz`);
   const { spent } = await (await fetch(`http://127.0.0.1:${PORT}/api/spend`)).json();
-  if (spent !== 3.21) bad++;
+  if (spent !== 3.21 || !refused) bad++;
   console.log(`${spent === 3.21 ? 'ok  ' : 'FAIL'} after a crash and a new start the count is still there: ${spent}`);
 } finally {
   child?.kill('SIGKILL');

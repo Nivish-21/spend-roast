@@ -20,7 +20,10 @@ export const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has c
 const MAX_PICTURES = 4;
 const SCAN_NEEDS_RS = 12; // reading a scan costs four roasts, so it stops first and leaves the rest for them
 const FORM_ROOM = 64 * 1024; // the password, the language and the form's own wrapping
-// How many days Sarvam keeps a picture, as its account's owner set it there. Until that is known pictures are not taken at all.
+// The page has no way yet to choose a picture, cover a name on it and say yes. Until it has, pictures are closed whatever is set,
+// or a visitor would be told to do what they cannot. Before this is true: one scan needs more money than a day has (SCAN_NEEDS_RS).
+const PAGE_TAKES_PICTURES = false;
+// How many days Sarvam keeps a picture, as its account's owner set it there. Until that is known they stay closed as well.
 const KEPT_DAYS = Number(process.env.SCANS_KEPT_DAYS) > 0 ? Number(process.env.SCANS_KEPT_DAYS) : 0;
 
 /** Said only when pictures are open, so with a number; without one it promises nothing. */
@@ -110,7 +113,7 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, books = accounts, scans = KEPT_DAYS > 0, visitorHeader = process.env.VISITOR_HEADER?.toLowerCase(), now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, books = accounts, scans = PAGE_TAKES_PICTURES && KEPT_DAYS > 0, visitorHeader = process.env.VISITOR_HEADER?.toLowerCase(), now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
   const files = pageFiles(dir);
   const mayAsk = limiter(LIMITS.asks, now);
   const mayRead = limiter(LIMITS.statements, now);
@@ -208,7 +211,8 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   }
 
   async function answer(req, res) {
-    const url = new URL(req.url, 'http://here');
+    if (!req.url.startsWith('/') || !URL.canParse(`http://here${req.url}`)) throw new Told('nowhere', 404);
+    const url = new URL(`http://here${req.url}`);
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (url.pathname === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       if (url.pathname === '/api/spend') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify({ ...books(), roast: LIVE_ROAST_RS, visitor: LIMITS }));

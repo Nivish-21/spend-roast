@@ -44,12 +44,12 @@ try {
   run(['up', go ? out : '<the commit>', '--path-as-root', ...on, '--ci']);
 } finally { fs.rmSync(out, { recursive: true }); }
 run(['domain', ...on]);
-if (!go) { console.log('\nNothing was sent. With --go this is what would run, and then scripts/check-live.js on the new address.'); process.exit(); }
+if (!go) { console.log('\nNothing was sent. With --go this is what would run, and then scripts/check-live.js on the new address, with one new roast.'); process.exit(); }
 
 const address = quiet('railway', ['domain', ...on, '--json']).match(/[\w-]+(?:\.[\w-]+)*\.railway\.app/)?.[0];
 if (!address) stop('It is up, but the address could not be read. Find it with: railway domain. Then: node scripts/check-live.js https://<address>');
 for (let i = 0; i < 60 && !(await fetch(`https://${address}/healthz`).then((r) => r.ok, () => false)); i++) await new Promise((r) => { setTimeout(r, 5000); });
-const bad = await checkLive(`https://${address}`);
+const bad = await checkLive(`https://${address}`, { oneRoast: true });
 run(['restart', ...on, '--yes']); // the check used up this address's turns, and they are kept in memory only
-console.log(bad ? `\n${bad} checks failed. Take it down with: railway down --service ${NAME}` : `\nhttps://${address}`);
+console.log(bad ? `\n${bad} checks failed. Take it down with: railway down --service ${NAME}` : `\nhttps://${address}\nOne thing is left, by hand in Railway: Variables, SARVAM_API_KEY, Seal. After that nobody can read the key back.`);
 process.exitCode = bad ? 1 : 0;

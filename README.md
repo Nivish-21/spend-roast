@@ -49,7 +49,7 @@ Other settings:
 | `DATA_DIR` | Where the spending ledger is kept. It has to survive a restart |
 | `VISITOR_HEADER` | The header your host writes the visitor's address in, such as `x-real-ip`. Leave it out when nothing stands in front of the server |
 | `FIRST_VOICE` | One of the voices in `src/voice.js`, to be heard first |
-| `SCANS_KEPT_DAYS` | How many days Sarvam keeps a picture, as set in your Sarvam account. Pictures are refused without it |
+| `SCANS_KEPT_DAYS` | How many days Sarvam keeps a picture, as set in your Sarvam account, for the sentences about pictures. They stay closed either way until the page has a way to choose one |
 | `PORT`, `HOST` | Where it listens |
 
 ## Who can spend the money
