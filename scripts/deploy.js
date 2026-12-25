@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import settings from './production.json' with { type: 'json' };
 import { checkLive } from './check-live.js';
@@ -15,9 +15,14 @@ const { SARVAM_API_KEY: key, ...env } = process.env; // nothing started from her
 
 const read = (cmd, args) => execFileSync(cmd, args, { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const quiet = (cmd, args) => { try { return read(cmd, args); } catch { return ''; } };
+// The railway command asks questions when it can see a terminal, and here nobody could answer. So it never sees one: what it says
+// is passed on when the step is over.
 function run(args, input) {
   console.log(`railway ${args.join(' ')}${input ? '   (the value goes in through stdin)' : ''}`);
-  if (go) execFileSync('railway', args, { cwd: repo, env, input, stdio: [input ? 'pipe' : 'ignore', 'inherit', 'inherit'] });
+  if (!go) return;
+  const { status, stdout, stderr, error } = spawnSync('railway', args, { cwd: repo, env, input: input ?? '', encoding: 'utf8', maxBuffer: 1 << 28 });
+  process.stdout.write(`${stdout ?? ''}${stderr ?? ''}`);
+  if (status !== 0) stop(`This step failed, so nothing after it was done: railway ${args.slice(0, 2).join(' ')}${error ? ` (${error.code})` : ''}. Put right what it says and run this again; what is already made is not made twice.`);
 }
 const stop = (why) => { console.error(why); process.exit(1); };
 
@@ -26,23 +31,22 @@ if (read('git', ['rev-parse', 'HEAD']) !== read('git', ['ls-remote', 'origin', '
 if (go && !key) stop('SARVAM_API_KEY is not in the environment.');
 if (go && !quiet('railway', ['whoami'])) stop('The railway command is missing or not signed in.');
 
-const linked = go && quiet('railway', ['status', '--json']).includes(`"${NAME}"`);
-if (!linked) {
-  run(['init', '--name', NAME]);
-  run(['add', '--service', NAME]);
-}
+/** Whether Railway already has it, so a second run after a failure goes on from there. */
+const there = (args, name) => go && quiet('railway', [...args, '--json']).includes(`"${name}"`);
+
+if (!there(['status'], NAME)) run(['init', '--name', NAME]);
+if (!there(['service', 'list'], NAME)) run(['add', '--service', NAME, '--variables', `NODE_ENV=${settings.NODE_ENV}`]);
 run(['service', 'link', NAME]);
 const on = ['--service', NAME];
-if (!go || !quiet('railway', ['volume', 'list', '--json']).includes(settings.DATA_DIR)) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
+if (!there(['volume', 'list'], settings.DATA_DIR)) run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
 run(['variable', 'set', ...Object.entries(settings).map(([k, v]) => `${k}=${v}`), ...on, '--skip-deploys']);
 run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], key || 'the key');
 
 // Only what is in the commit goes up: no ledger, no notes, nothing else that lies in this folder.
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-deploy-'));
-try {
-  execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['archive', 'HEAD'], { cwd: repo, maxBuffer: 1 << 28 }) });
-  run(['up', go ? out : '<the commit>', '--path-as-root', ...on, '--ci']);
-} finally { fs.rmSync(out, { recursive: true }); }
+process.on('exit', () => fs.rmSync(out, { recursive: true, force: true })); // also when a step stops everything
+execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['archive', 'HEAD'], { cwd: repo, maxBuffer: 1 << 28 }) });
+run(['up', go ? out : '<the commit>', '--path-as-root', ...on, '--ci', '--yes']);
 run(['domain', ...on]);
 if (!go) { console.log('\nNothing was sent. With --go this is what would run, and then scripts/check-live.js on the new address, with one new roast.'); process.exit(); }
 
