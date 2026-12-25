@@ -47,7 +47,7 @@ Other settings:
 
 | Setting | What it does |
 |---|---|
-| `SPEND_LIMIT_RS`, `DAY_LIMIT_RS` | The most to spend at Sarvam in all (60 rupees unless you change it) and in one day |
+| `SPEND_LIMIT_RS`, `DAY_LIMIT_RS` | The most to spend at Sarvam in all (50 rupees unless you change it) and in one day |
 | `DATA_DIR` | Where the spending ledger is kept. It has to survive a restart |
 | `VISITOR_HEADER` | The header your host writes the visitor's address in, such as `x-real-ip`. Leave it out when nothing stands in front of the server |
 | `SCANS_KEPT_DAYS` | How many days Sarvam keeps a picture, as set in your Sarvam account, for the sentences about pictures. They stay closed either way until the page has a way to choose one |
