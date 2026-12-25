@@ -17,7 +17,7 @@ Next, in this order:
 Known limits:
 - No real bank or payment app PDF has been tried.
 - Pictures of statements are switched off. Sarvam's Document AI page says uploads are kept for 45 days; its workspace page says everything is kept until the workspace's owner sets a period. Both were read on 25 December 2026.
-- The voices were chosen by measuring how far the pitch moves, before anyone had listened to them.
+- The six voices were found by measuring how far the pitch moves. One was then picked by ear, the Tamil advert voice on the 3:07 AM order, so the page opens in Tamil with that roast first. The eight recordings outside those six have not been judged by ear.
 - Limits for each visitor are counted in memory, so a restart forgets them. The money ledger is a file and is kept.
 - The steps for Railway have not been run against Railway yet.
 - Somebody with many addresses can use up a day's money, and then everyone gets recordings and writing until the next day (05:30 in India).

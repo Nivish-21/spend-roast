@@ -10,9 +10,9 @@ const CODE = { hinglish: 'hi-IN', tamil: 'ta-IN' };
 const HOW = { pace: 1.12, temperature: 0.8 };
 
 export const LANGUAGES = Object.keys(VOICES);
-/** The voice to put first, when one has been chosen. Its language always speaks with it; the other language keeps all of its own. */
-export const FIRST_VOICE = process.env.FIRST_VOICE || null;
-if (FIRST_VOICE && !Object.values(VOICES).flat().includes(FIRST_VOICE)) throw new Error(`FIRST_VOICE has to be one of ${Object.values(VOICES).flat().join(', ')}`);
+/** The one that stings, picked by ear out of six on 25 December. The page opens in its language, which always speaks with it;
+ *  the other language keeps all of its own. */
+export const FIRST_VOICE = 'aravind_ta_ads';
 export const anyVoice = (language, random = Math.random, first = FIRST_VOICE) => (VOICES[language].includes(first) ? first : VOICES[language][Math.floor(random() * VOICES[language].length)]);
 
 /** keep: true only for the three invented people. A real person's roast is spoken and forgotten. */

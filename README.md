@@ -4,7 +4,9 @@ Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out
 
 Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
 
-> ₹38 का smallest order। एक इंसान ने helmet पहना, signal पे रुका, सीढ़ियाँ चढ़ा। फिर मुस्कुराकर पकड़ा दिया। उसे सब पता था।
+> Swiggy-ல 3:07 AM-க்கு order. அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான். அவருக்கும் அதுக்கு காசு குடுக்கணும்.
+>
+> *An order to Swiggy at 3:07 AM. Only one person was awake for you at that hour. And even they had to be paid for it.*
 
 ## How it works
 
@@ -48,7 +50,6 @@ Other settings:
 | `SPEND_LIMIT_RS`, `DAY_LIMIT_RS` | The most to spend at Sarvam in all (60 rupees unless you change it) and in one day |
 | `DATA_DIR` | Where the spending ledger is kept. It has to survive a restart |
 | `VISITOR_HEADER` | The header your host writes the visitor's address in, such as `x-real-ip`. Leave it out when nothing stands in front of the server |
-| `FIRST_VOICE` | One of the voices in `src/voice.js`, to be heard first |
 | `SCANS_KEPT_DAYS` | How many days Sarvam keeps a picture, as set in your Sarvam account, for the sentences about pictures. They stay closed either way until the page has a way to choose one |
 | `PORT`, `HOST` | Where it listens |
 

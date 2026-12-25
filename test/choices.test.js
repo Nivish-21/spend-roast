@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { VOICES, LANGUAGES, anyVoice } from '../src/voice.js';
+import fs from 'node:fs';
+import { VOICES, LANGUAGES, FIRST_VOICE, anyVoice } from '../src/voice.js';
 import { PEOPLE, recorded } from '../src/people.js';
 import { keeps } from '../src/server.js';
 
@@ -26,10 +27,16 @@ test('the voice put first is heard once, and then the others', () => {
   assert.notEqual(two.roast.id, one.roast.id);
 });
 
-test('the voice is a setting, and a misspelt one stops the start', () => {
-  const code = "import { anyVoice } from './src/voice.js'; console.log(JSON.stringify(Array.from({ length: 20 }, () => anyVoice('tamil'))))";
-  assert.deepEqual(new Set(withSetting({ FIRST_VOICE: 'gokul_ta_narration' }, code)), new Set(['gokul_ta_narration']));
-  assert.throws(() => withSetting({ FIRST_VOICE: 'gokul' }, code));
+test('the first tap plays the roast that was picked: the page opens in the language of its voice', () => {
+  const page = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const open = [...page.matchAll(/data-language="(\w+)" aria-pressed="true"/g)].map((m) => m[1]);
+  assert.deepEqual(open, ['tamil']);
+  assert.equal(page.match(/data-who="(\w+)"/)[1], 'kabir');
+  for (const random of [() => 0, () => 0.99]) {
+    const first = recorded('kabir', open[0], [], false, random);
+    assert.deepEqual([first.speaker, first.roast.id], [FIRST_VOICE, 'late-3']);
+    assert.equal(anyVoice('tamil', random), FIRST_VOICE);
+  }
 });
 
 test('however long Sarvam keeps pictures, a scanned statement is told what to bring, and no picture is taken, with the production limits', async () => {

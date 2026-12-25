@@ -18,7 +18,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const monthOf = (m) => MONTHS[Number(m.slice(5)) - 1];
 
 // What this visit knows. The statement stays here in memory until the visitor starts over or leaves.
-const now = { language: 'hinglish', who: null, file: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
+const now = { language: document.querySelector('[data-language][aria-pressed=true]').dataset.language, who: null, file: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
