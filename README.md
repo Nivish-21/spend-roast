@@ -2,6 +2,8 @@
 
 Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out loud in Hinglish or Tamil in about twenty seconds, and leaves you with one spending cap for next month.
 
+**Try it: https://spend-roast-production.up.railway.app** Three invented people are there to be roasted if you would rather not bring your own statement.
+
 Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
 
 > Swiggy-ல 3:07 AM-க்கு order. அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான். அவருக்கும் அதுக்கு காசு குடுக்கணும்.
@@ -71,4 +73,4 @@ It is one Node process and one small file, so the host has to keep a disk betwee
 
 ## Not built yet
 
-A public address, a clip to share beside the picture, and the two milder voices.
+A clip to share beside the picture, and the two milder voices.
