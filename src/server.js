@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
@@ -115,8 +116,9 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   const mayRead = limiter(LIMITS.statements, now);
   const mayPay = limiter(LIMITS.paid, now);
   const mayScan = limiter(LIMITS.scans, now);
-  const taking = gate(4, 12); // a file is held in memory while it arrives, up to 10 MB and its copies
-  const reading = gate(2, 6); // each statement may take 192 MB while it is read
+  // The smallest host this is meant for has 512 MB. Reading one statement may take 192 of them, and a file with its copies 25.
+  const holding = gate(3, 12); // from its first byte until it is read
+  const reading = gate(1, 3);
 
   // The words go out as soon as they are true, the voice a second or two later, on the same answer: one JSON object to a line.
   const start = (res) => res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
@@ -188,20 +190,21 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
 
   async function statement(req, res, who) {
     if (!mayRead(who)) throw new Told('slow', 429);
-    const form = await taking(() => formOf(req));
-    if (form.busy) throw new Told('busy', 503);
-    const { file, password, language, seen, agreed, pictures } = form.value;
-    if (!file && !pictures.length) throw new Told('no-file');
-    const turn = await reading(() => (pictures.length ? readPictures(who, pictures, agreed) : read(file, password)));
+    const turn = await holding(async () => {
+      const { file, password, pictures, agreed, language, seen } = await formOf(req);
+      if (!file && !pictures.length) throw new Told('no-file');
+      const { value } = pictures.length ? { value: await readPictures(who, pictures, agreed) } : await reading(() => read(file, password));
+      return { ...value, language, seen, scanned: pictures.length > 0 }; // and the file is let go of
+    });
     if (turn.busy) throw new Told('busy', 503);
-    const { rows, badPages, unread } = turn.value;
+    const { rows, badPages, unread, language, seen, scanned } = turn.value;
     // Out of money or out of turns, the roast is still theirs and still true: written from the joke book, not spoken.
     const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
     start(res);
     send(res, { type: 'read', payments: lastFullMonth(rows).length }); // at once: now they know it arrived
     const roast = await write(rows, language, { seen, ...(unpaid && { write: unasked }) });
     if (!roast) throw new Told('too-clean');
-    return speakTo(res, roast, language, { badPages, unread, scanned: pictures.length > 0, ...(unpaid && { unpaid }) });
+    return speakTo(res, roast, language, { badPages, unread, scanned, ...(unpaid && { unpaid }) });
   }
 
   async function answer(req, res) {
@@ -228,15 +231,17 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     throw new Told('nowhere', 404);
   }
 
-  const server = http.createServer({ requestTimeout: 90_000, headersTimeout: 15_000, keepAliveTimeout: 10_000, maxHeaderSize: 16_384 }, (req, res) => {
+  const server = http.createServer({ requestTimeout: 45_000, headersTimeout: 15_000, keepAliveTimeout: 10_000, maxHeaderSize: 16_384 }, (req, res) => {
     res.on('error', () => {}); // the visitor closed the page; there is nobody to tell
-    answer(req, res).catch((e) => {
+    answer(req, res).catch(async (e) => {
       if (e?.code === 'picture' && !scans) e = new Told('no-scans', 422);
       const known = Object.hasOwn(SAY, e?.code ?? '');
       if (!known) note(req.url.split('?')[0].slice(0, 40), e);
       const code = known ? e.code : 'lost';
       if (res.headersSent) { if (!res.writableEnded) res.end(`${JSON.stringify({ type: 'trouble', code, say: SAY[code] })}\n`); return; }
-      // The rest of a refused upload is not worth reading, so the line is closed after the answer.
+      // A browser that is still sending would never see the answer, so a file of a fair size is taken in and dropped first.
+      if (!req.complete && Number(req.headers['content-length']) <= MAX_BYTES + FORM_ROOM) await finished(req.resume()).catch(() => {});
+      // Anything bigger is not worth reading: the line is closed after the answer.
       res.writeHead(e?.status ?? (known ? 422 : 500), { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(!req.complete && { connection: 'close' }) });
       res.end(JSON.stringify({ code, say: SAY[code] }));
     });

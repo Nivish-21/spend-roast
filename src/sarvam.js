@@ -56,7 +56,7 @@ async function paid(what, worstRs, run) {
   const worst = worstRs * GST;
   if (worst > left()) throw new SpendLimit(`Rs ${left().toFixed(2)} left under the limit, this call could cost Rs ${worst.toFixed(2)}`);
   write(what, worst);
-  const putRight = (rs) => { try { write(`${what}, put right`, rs * GST - worst); } catch {} }; // failing that, the most it could cost stays counted
+  const putRight = (rs) => { try { if (rs !== worstRs) write(`${what}, put right`, rs * GST - worst); } catch {} }; // failing that, the most it could cost stays counted
   try {
     const { value, rs } = await run();
     putRight(rs);

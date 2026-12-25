@@ -103,7 +103,7 @@ test('every wrong file gets a calm sentence, never a raw fault', async (t) => {
   const cases = [
     [Buffer.from('hello'), 'not-pdf'], [Buffer.from('%PDF-1.4 rubbish'), 'broken'], [Buffer.alloc(0), 'no-file'], [null, 'no-file'],
     [made.makePdf([[]]), 'picture'], [made.makePdf([[[40, 40, 'Dear customer, thank you for your letter.']]]), 'not-a-statement'],
-    [Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(10 * 1024 * 1024)]), 'too-big'],
+    [Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(5 * 1024 * 1024)]), 'too-big'],
   ];
   for (const [file, code] of cases) {
     const res = await upload(base, file);
@@ -153,6 +153,31 @@ test('a fault nobody expected says only that it was ours', async (t) => {
   const res = await upload(base, pdf);
   assert.equal(res.status, 500);
   assert.deepEqual(await res.json(), { code: 'lost', say: SAY.lost });
+});
+
+test('in a crowd everyone hears something in our words, also those who were still sending', async (t) => {
+  const slow = async () => { await new Promise((r) => { setTimeout(r, 30); }); return { rows: PEOPLE.kabir.rows, badPages: [], unread: 0 }; };
+  const base = await open(t, { read: slow, visitorHeader: 'x-real-ip' });
+  const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(3 * 1024 * 1024)]);
+  const codes = await Promise.all(Array.from({ length: 25 }, async (_, i) => { const res = await upload(base, big, {}, { 'x-real-ip': `10.0.0.${i}` }); const text = await res.text(); return res.ok ? 'roast' : JSON.parse(text).code; }));
+  assert.deepEqual(new Set(codes), new Set(['roast', 'busy']));
+});
+
+test('a refusal waits until the browser has finished sending, or it would never be read', async (t) => {
+  const base = new URL(await open(t));
+  for (let i = 0; i < 12; i++) await fetch(new URL('/api/statement', base), { method: 'POST', body: new FormData() });
+  let heard = '';
+  const s = net.connect(base.port, base.hostname);
+  s.on('data', (d) => { heard += d; });
+  const rest = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  s.write(`POST /api/statement HTTP/1.1\r\nHost: x\r\nContent-Type: multipart/form-data; boundary=b\r\nContent-Length: 200000\r\n\r\n${'x'.repeat(100_000)}`);
+  await rest(80);
+  assert.equal(heard, '');
+  s.write('x'.repeat(100_000));
+  await rest(80);
+  s.destroy();
+  assert.match(heard, /^HTTP\/1\.1 429/);
+  assert.ok(heard.includes(SAY.slow));
 });
 
 test('odd requests are turned away and the server stays up', async (t) => {

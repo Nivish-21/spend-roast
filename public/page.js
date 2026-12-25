@@ -7,7 +7,7 @@ import { told, credit, gaps, capSum } from './claims.js';
 const $ = (id) => document.getElementById(id);
 const LANG = { hinglish: 'hi', tamil: 'ta' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const MOST_BYTES = 10 * 1024 * 1024;
+const MOST_BYTES = 5 * 1024 * 1024;
 const ROWS_AT_FIRST = 8;
 const CAP_ROWS_AT_FIRST = 5;
 const BEAT_MS = 800; // how long "106 payments." stands before the voice starts

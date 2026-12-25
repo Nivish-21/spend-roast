@@ -1,7 +1,7 @@
 // Opens a PDF in memory and returns its text as lines of placed words. Nothing is written anywhere.
 import { getDocument, PasswordResponses, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-export const MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_BYTES = 5 * 1024 * 1024;
 export const MAX_PAGES = 40;
 const MAX_WORDS = 60_000;
 const TIME_LIMIT_MS = 20_000;
