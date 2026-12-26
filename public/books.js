@@ -20,7 +20,7 @@ export function books({ spent, limit, today, dayLimit, roast, visitor }) {
     spent: rs(spent),
     sum: `of ${rs(limit)}. That is what the roasts written and spoken here have cost at Sarvam, tax included.`,
     left: [
-      ['Today', `${rs(today)} of ${rs(dayLimit)}`],
+      ['Spent today', `${rs(today)} of ${rs(dayLimit)}`],
       ['New roasts left today', more ? `at least ${more}` : 'none, recordings play'],
     ],
     each: [['Roasts that cost money', rule(visitor.paid)], ['Statements read', rule(visitor.statements)]],

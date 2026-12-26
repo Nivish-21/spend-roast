@@ -121,6 +121,6 @@ test('the spend page shows the limits the server keeps', async (t) => {
   const page = books(await (await fetch(`${base}/api/spend`)).json());
   assert.equal(page.spent, '₹0');
   assert.match(page.sum, /^of ₹40\./);
-  assert.deepEqual(page.left, [['Today', '₹0 of ₹8'], ['New roasts left today', 'at least 6']]);
+  assert.deepEqual(page.left, [['Spent today', '₹0 of ₹8'], ['New roasts left today', 'at least 6']]);
   assert.deepEqual(page.each.map((r) => r.map((s) => s.replaceAll('\u00a0', ' '))), [['Roasts that cost money', '4 an hour, 6 a day'], ['Statements read', '12 an hour, 40 a day']]);
 });

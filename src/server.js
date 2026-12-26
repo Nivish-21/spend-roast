@@ -61,7 +61,7 @@ class Told extends Error {
   constructor(code, status = 400) { super(code); this.code = code; this.status = status; }
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = {
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cross-origin-opener-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()',
@@ -79,6 +79,16 @@ function pageFiles(dir) {
     files.set(url.replace(/(\/index)?\.html$/, '') || '/', { body, type, tag: `"${crypto.createHash('sha256').update(body).digest('hex').slice(0, 16)}"` });
   }
   return files;
+}
+
+/** The part of a film that was asked for, first and last byte. An iPhone plays no film from a server that cannot send one in parts.
+ *  Nothing, when the whole is wanted or the wish cannot be read; first after last, when it lies outside. */
+function part(range, size) {
+  const [, a, b] = /^bytes=(\d*)-(\d*)$/.exec(range ?? '') ?? [];
+  if (!a && !b) return [];
+  if (!a) return Number(b) ? [Math.max(0, size - Number(b)), size - 1] : [1, 0];
+  const [from, to] = [Number(a), b ? Math.min(Number(b), size - 1) : size - 1];
+  return b && Number(b) < from ? [] : from >= size ? [1, 0] : [from, to];
 }
 
 async function bodyOf(req, most) {
@@ -222,7 +232,11 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
       if (!f) throw new Told('nowhere', 404);
       const head = { ...HEADERS, 'content-type': f.type, 'cache-control': 'no-cache', etag: f.tag };
       if (req.headers['if-none-match'] === f.tag) return res.writeHead(304, head).end();
-      return res.writeHead(200, { ...head, 'content-length': f.body.length }).end(req.method === 'HEAD' ? undefined : f.body);
+      const [from, to] = part(req.headers.range, f.body.length);
+      if (f.type === 'video/mp4') head['accept-ranges'] = 'bytes';
+      if (f.type !== 'video/mp4' || from === undefined) return res.writeHead(200, { ...head, 'content-length': f.body.length }).end(req.method === 'HEAD' ? undefined : f.body);
+      if (from > to) return res.writeHead(416, { ...head, 'content-range': `bytes */${f.body.length}` }).end();
+      return res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${f.body.length}`, 'content-length': to - from + 1 }).end(req.method === 'HEAD' ? undefined : f.body.subarray(from, to + 1));
     }
     if (req.method !== 'POST') throw new Told('nowhere', 405);
     // Another site must not spend a visitor's turns or our money.

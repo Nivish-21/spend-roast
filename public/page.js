@@ -10,6 +10,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const MOST_BYTES = 5 * 1024 * 1024;
 const ROWS_AT_FIRST = 8;
 const CAP_ROWS_AT_FIRST = 5;
+const LONG_MS = 3000; // after this the card says that the voice is still coming
 const BEAT_MS = 800; // how long "106 payments." stands before the voice starts
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const touch = matchMedia('(pointer: coarse)');
@@ -265,7 +266,8 @@ async function start() {
   if (file) say('Reading it.', { short: true, focus: false });
   // A recorded roast is there at once. A new one takes a few seconds, and says so.
   const slow = file ? 0 : setTimeout(() => say('Writing a new one.', { short: true, focus: false }), 400);
-  trip.signal.addEventListener('abort', () => clearTimeout(slow));
+  let long;
+  trip.signal.addEventListener('abort', () => { clearTimeout(slow); clearTimeout(long); });
   try {
     const parts = ask(who ? sampleUrl(who, language, seen) : '/api/statement', who ? undefined : statementForm({ file, password, language, seen }), trip.signal);
     let roast = (await parts.next()).value;
@@ -279,7 +281,9 @@ async function start() {
     seen.push(roast.id);
     const beat = wait(BEAT_MS);
     say(`${roast.payments} payments.`, { short: true, focus: false, more: roast.rows.length === 1 ? 'One of them is about to hurt.' : `${roast.rows.length} of them are about to hurt.` });
+    long = setTimeout(() => { $('note-more').textContent = 'The voice is on its way.'; }, LONG_MS);
     const voice = (await parts.next()).value;
+    clearTimeout(long);
     if (!voice.audio) roast.quiet = voice.say;
     const clip = await load(voice.audio, linesOf(roast));
     await Promise.all([beat, letters(['900 40px Noto'], linesOf(roast).join(''), 1000)]);
@@ -288,6 +292,7 @@ async function start() {
     perform();
   } catch (e) {
     clearTimeout(slow);
+    clearTimeout(long);
     if (trip.signal.aborted) return;
     trouble(e instanceof Trouble ? e : new Trouble('lost', 'That went wrong on our side, not yours. Try once more.'));
   }

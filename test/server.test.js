@@ -289,7 +289,7 @@ test('the payment a joke is about is marked in its proof', () => {
 test('what the first screen says about the three people is in their months', async (t) => {
   const page = await (await fetch(await open(t))).text();
   const facts = (p) => findFacts(PEOPLE[p].rows).flatMap((f) => f.say).join(' ');
-  for (const [who, about, proof] of [['kabir', 'Swiggy at 3:07 AM', /3:07 AM, from Swiggy/], ['divya', '17 online orders in a month', /Placed 17 online shopping orders/], ['imran', '25 days at one chai stall', /Irani Chai Stall on 25 different days/]]) {
+  for (const [who, about, proof] of [['kabir', 'Swiggy at 3:07 AM', /3:07 AM, from Swiggy/], ['divya', '17 online orders in a month', /Placed 17 online shopping orders/], ['imran', '6 deliveries on one Sunday', /On one Sunday, placed 6 separate quick-delivery orders/]]) {
     assert.match(page, new RegExp(`data-who="${who}"><b>\\w+</b><span>${about}<`));
     assert.match(facts(who), proof);
   }
@@ -412,4 +412,22 @@ test('no sentence claims what nobody can know', async (t) => {
   assert.equal(told({ by: 'idea', given: { facts: [], joke: '' } }, 'Kabir').after.includes('Document AI read the whole statement'), true);
   assert.equal(gaps({ unread: 1 }).includes('1'), false);
   assert.match(told({ by: 'idea', scanned: true, given: { facts: [], joke: '' } }, null).after, /Document AI read the pictures/);
+});
+
+test('a film can be asked for in parts, as an iPhone does, and nothing else can', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-film-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(path.join(dir, 'a.mp4'), '0123456789');
+  fs.writeFileSync(path.join(dir, 'a.txt'), '0123456789');
+  const base = await open(t, { dir });
+  const ask = async (range, file = 'a.mp4') => { const r = await fetch(`${base}/${file}`, { headers: range ? { range } : {} }); return [r.status, await r.text(), r.headers.get('content-range')]; };
+  assert.deepEqual(await ask(), [200, '0123456789', null]);
+  assert.deepEqual(await ask('bytes=0-1'), [206, '01', 'bytes 0-1/10']);
+  assert.deepEqual(await ask('bytes=4-'), [206, '456789', 'bytes 4-9/10']);
+  assert.deepEqual(await ask('bytes=-3'), [206, '789', 'bytes 7-9/10']);
+  assert.deepEqual(await ask('bytes=8-99'), [206, '89', 'bytes 8-9/10']);
+  assert.deepEqual(await ask('bytes=-99'), [206, '0123456789', 'bytes 0-9/10']);
+  for (const beyond of ['bytes=10-', 'bytes=99-100', 'bytes=-0']) assert.deepEqual(await ask(beyond), [416, '', 'bytes */10'], beyond);
+  for (const nonsense of ['bytes=5-2', 'bytes=-', 'bytes=a-b', 'bytes=0-1,3-4', 'lines=0-1']) assert.equal((await ask(nonsense))[0], 200, nonsense);
+  assert.equal((await ask('bytes=0-1', 'a.txt'))[0], 200);
 });

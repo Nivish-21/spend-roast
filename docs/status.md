@@ -1,6 +1,6 @@
 # Status, 25 December 2026
 
-Working, with tests: reading five statement layouts, finding the patterns, writing and checking a roast in Hinglish or Tamil, speaking it, timing its words, and counting what each call costs. The server answers a PDF with a roast, the payments that prove it and the voice in about two and a half seconds.
+Working, with tests: reading five statement layouts, finding the patterns, writing and checking a roast in Hinglish or Tamil, speaking it, timing its words, and counting what each call costs. The server answers a PDF with a roast, the payments that prove it and the voice, usually in three to thirteen seconds: it depends on how fast Sarvam writes.
 
 Limits for each visitor: 12 statements an hour, and 4 roasts an hour (6 a day) that cost money. After that, or when the money limit is reached, a real person still gets their roast in writing and the invented people play a recorded one.
 
