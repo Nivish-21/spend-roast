@@ -88,6 +88,27 @@ for (const step of STEPS.filter((s) => s !== 'scale')) {
   });
 }
 
+test('an address that is there is kept, and no second one is made', () => {
+  fresh();
+  deploy();
+  fs.writeFileSync(path.join(state, 'regions'), JSON.stringify({ services: { x: { networking: { serviceDomains: { 'nowhere.invalid': {} } }, deploy: {} } } }));
+  fs.rmSync(path.join(state, 'log'));
+  // Past the last step it waits for that address to answer, which it never will.
+  const { stdout } = spawnSync(process.execPath, ['scripts/deploy.js', '--go'], { cwd: repo, encoding: 'utf8', timeout: 5000, env: { PATH: `${bin}:${process.env.PATH}`, TMPDIR: dir, SARVAM_API_KEY: KEY } });
+  assert.match(stdout, /^railway up/m);
+  assert.doesNotMatch(stdout + file('log'), /^(railway )?domain/m);
+  assert.doesNotMatch(stdout, UP);
+});
+
+test('a sealed key is left alone, and the rest goes up', () => {
+  fresh();
+  deploy();
+  fs.writeFileSync(path.join(state, 'regions'), JSON.stringify({ services: { x: { variables: { SARVAM_API_KEY: { isSealed: true } }, deploy: {} } } }));
+  const { said, log } = deploy();
+  assert.match(said, UP);
+  assert.ok(log.some((l) => l.startsWith('up')) && !log.some((l) => l.includes('--stdin')));
+});
+
 test('it runs in one region only, whichever one it was born in', () => {
   fresh();
   const { log } = deploy();

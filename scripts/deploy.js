@@ -41,6 +41,9 @@ function there(args, name) {
   try { return read('railway', [...args, '--json']).includes(`"${name}"`); } catch { return stop(`Railway did not answer (railway ${args.join(' ')}), so nothing was made. Run this again.`); }
 }
 
+/** What Railway has written down about the project; nothing before there is one, or when it gives no answer. */
+const services = () => Object.values(JSON.parse((go && quiet('railway', ['environment', 'config', '--json'])) || '{}').services ?? {});
+
 if (!there(['list'], NAME)) run(['init', '--name', NAME]); // this links the folder as well
 else if (!quiet('railway', ['status', '--json']).includes(`"${NAME}"`)) run(['link', '--project', NAME]);
 if (!there(['service', 'list'], NAME)) run(['add', '--service', NAME, '--variables', `NODE_ENV=${settings.NODE_ENV}`]);
@@ -51,22 +54,25 @@ const on = ['--service', NAME];
 const disk = there(['volume', 'list'], settings.DATA_DIR);
 if (!disk) {
   run(['scale', ...on, `${HOME}=1`], { must: false });
-  const others = Object.values(JSON.parse((go && quiet('railway', ['environment', 'config', '--json'])) || '{}').services ?? {}).flatMap((s) => Object.keys(s.deploy?.multiRegionConfig ?? {})).filter((r) => r !== HOME);
+  const others = services().flatMap((s) => Object.keys(s.deploy?.multiRegionConfig ?? {})).filter((r) => r !== HOME);
   if (others.length) run(['scale', ...on, `${HOME}=1`, ...others.map((r) => `${r}=0`)]);
   run(['volume', 'add', '--mount-path', settings.DATA_DIR]);
 }
 run(['variable', 'set', ...Object.entries(settings).map(([k, v]) => `${k}=${v}`), ...on, '--skip-deploys']);
-run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], { input: key || 'the key' });
+// A sealed key is there already and nobody can read it back, so it stays as it is. To change it: their web page.
+if (services().some((s) => s.variables?.SARVAM_API_KEY?.isSealed)) console.log('the key is there and sealed, so it is left alone');
+else run(['variable', 'set', 'SARVAM_API_KEY', '--stdin', ...on, '--skip-deploys'], { input: key || 'the key' });
 
 // Only what is in the commit goes up: no ledger, no notes, nothing else that lies in this folder.
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-deploy-'));
 process.on('exit', () => fs.rmSync(out, { recursive: true, force: true })); // also when a step stops everything
 execFileSync('tar', ['-x', '-C', out], { input: execFileSync('git', ['archive', 'HEAD'], { cwd: repo, maxBuffer: 1 << 28 }) });
 run(['up', go ? out : '<the commit>', '--path-as-root', ...on, '--ci', '--yes']);
-run(['domain', ...on]);
+const known = () => services().flatMap((s) => Object.keys(s.networking?.serviceDomains ?? {}))[0];
+if (!known()) run(['domain', ...on]); // asked twice, it could make a second address
 if (!go) { console.log('\nNothing was sent. With --go this is what would run, and then scripts/check-live.js on the new address, with one new roast.'); process.exit(); }
 
-const address = quiet('railway', ['domain', ...on, '--json']).match(/[\w-]+(?:\.[\w-]+)*\.railway\.app/)?.[0];
+const address = known() ?? quiet('railway', ['domain', ...on, '--json']).match(/[\w-]+(?:\.[\w-]+)*\.railway\.app/)?.[0];
 if (!address) stop('It is up, but the address could not be read. Find it with: railway domain. Then: node scripts/check-live.js https://<address>');
 for (let i = 0; i < 60 && !(await fetch(`https://${address}/healthz`).then((r) => r.ok, () => false)); i++) await new Promise((r) => { setTimeout(r, 5000); });
 const bad = await checkLive(`https://${address}`, { oneRoast: true });
