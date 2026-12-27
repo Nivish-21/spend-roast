@@ -61,6 +61,8 @@ h1 { font-size: clamp(34px, 11vw, 60px); font-weight: 900; font-stretch: 72%; li
 
 .under { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; color: var(--quiet); font-size: 15px; }
 .under button { min-height: 48px; color: var(--light); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+/* What a recorded line means. Room for three lines of it, so nothing below jumps as the voice moves on. */
+.english { padding-top: 12px; min-height: calc(12px + 3 * 1.4em); font-size: 17px; line-height: 1.4; text-wrap: pretty; }
 .hush { color: var(--quiet); font-size: 15px; }
 .hush:empty { display: none; }
 [data-at='door'] .hush { margin-top: 12px; } /* nothing else stands between it and the card there */
@@ -116,6 +118,7 @@ details ul { padding: 8px 0 8px 18px; }
 .share { padding-top: 40px; display: grid; gap: 24px; }
 #words { margin: 10px 0 18px; font-size: 18px; line-height: 1.6; max-width: 40ch; }
 #words p + p { margin-top: 6px; }
+#words p:lang(en) { margin: 0 0 12px; color: var(--quiet); font-size: 15px; line-height: 1.42; }
 #picture { width: 100%; max-width: 300px; height: auto; display: block; background: var(--card); }
 footer { color: var(--quiet); font-size: 13.5px; padding-block: 28px; margin-top: auto; }
 footer a { color: var(--light); display: inline-flex; align-items: center; min-height: 44px; margin-right: 24px; }

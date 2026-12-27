@@ -57,7 +57,7 @@ function say(text, { more = '', acts = [], unlock = false, short = false, focus 
 }
 
 function hideResult() {
-  for (const id of ['proof', 'share', 'under']) $(id).hidden = true;
+  for (const id of ['proof', 'share', 'under', 'english']) $(id).hidden = true;
   $('hush').textContent = '';
 }
 
@@ -98,6 +98,12 @@ function showLine(text, language, isMoney) {
   return [...p.children];
 }
 
+/** What a line means, under the card. Only a recorded roast has this. */
+function showEnglish(text) {
+  $('english').textContent = text ?? '';
+  $('english').hidden = !text;
+}
+
 function perform() {
   const { roast, clip, language } = now;
   now.stop?.();
@@ -135,6 +141,7 @@ function perform() {
         on = l;
         $('card').classList.toggle('out', l === lines.length - 2); // the yearly line, with the lights out
         spans = showLine(lines[l], language, l === lines.length - 2);
+        showEnglish(roast.english?.[l]);
       }
       clip.words[l].forEach((w, k) => {
         spans[k].classList.toggle('said', t >= w.from);
@@ -156,6 +163,7 @@ function finish() {
   // The figure stands below in full, so what is left of the line is its last blow.
   $('end-say').textContent = roast.cap.replace(/^[^।]*?₹[^।.]*[।.]\s+/, '');
   $('end-say').lang = LANG[language];
+  showEnglish(roast.english?.at(-1));
   $('end-cap').textContent = rs(roast.limit);
   $('end-sum').textContent = `${name ? `${name}'s` : 'Your'} cap on ${roast.habit} for ${nextMonth(roast.month)}: half of the ${rs(roast.spent)} it cost in ${monthOf(roast.month)}, rounded down. That keeps ${rs(roast.saves)}.`;
   buttons('end-acts', name
@@ -227,7 +235,12 @@ function showRows(r, over = false) {
 
 function showWords(r, language) {
   $('words').lang = LANG[language];
-  $('words').replaceChildren(...linesOf(r).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('words').replaceChildren(...linesOf(r).flatMap((t, i) => [[t], [r.english?.[i], 'en']]).filter(([t]) => t).map(([t, lang]) => {
+    const p = document.createElement('p');
+    p.textContent = t;
+    if (lang) p.lang = lang;
+    return p;
+  }));
   $('share').hidden = false;
   $('shared').textContent = 'No salary, balance or person\'s name is in the picture.';
   for (const id of ['picture', 'save']) $(id).hidden = false;

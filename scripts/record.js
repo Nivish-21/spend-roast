@@ -21,4 +21,5 @@ const book = new URL('../samples/recorded.json', import.meta.url);
 fs.writeFileSync(new URL(`../samples/clips/${clip}`, import.meta.url), sound);
 const kept = JSON.parse(fs.readFileSync(book, 'utf8')).filter((r) => r.clip !== clip);
 fs.writeFileSync(book, `${JSON.stringify([...kept, { person, id, language, speaker, by, lines, worry, cap, clip }], null, 2)}\n`);
+console.log('Now write its English by hand in samples/recorded.json, "english": one line for each line below. The tests ask for it.');
 console.log(by, [...lines, worry, cap].join('\n'), '\nRs', spent().toFixed(2));

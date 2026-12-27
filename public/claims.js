@@ -18,7 +18,7 @@ export function told(roast, name) {
 }
 
 /** Who is heard, under the card. */
-export const credit = (roast) => roast.quiet ?? (roast.recorded ? 'Spoken by Sarvam Bulbul, recorded earlier.' : 'Spoken by Sarvam Bulbul.');
+export const credit = (roast) => roast.quiet ?? `Spoken by Sarvam Bulbul${roast.recorded ? ', recorded earlier' : ''}.${roast.english ? ' The English is our own.' : ''}`;
 
 /** What was left out. The reader knows that something is missing, not always how many. */
 export function gaps({ badPages = [], unread = 0 }) {

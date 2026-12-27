@@ -18,7 +18,7 @@ export const PEOPLE = Object.fromEntries([
 // Every recorded roast is proved against its month once more as the server starts. A clip that no longer fits stops it.
 export const RECORDED = JSON.parse(fs.readFileSync(at('recorded.json'), 'utf8')).map((r) => ({
   person: r.person, language: r.language, speaker: r.speaker, sound: fs.readFileSync(at(`clips/${r.clip}`)),
-  roast: again(PEOPLE[r.person].rows, r),
+  roast: { ...again(PEOPLE[r.person].rows, r), english: r.english }, // our own English, one line for each line said; a live roast has none
 }));
 
 /** One recorded roast for this person: one they have not heard, or any when they have heard them all and repeats are allowed.

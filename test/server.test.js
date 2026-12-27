@@ -53,10 +53,25 @@ test('every recorded roast still passes the check against its month, and has a s
   for (const r of RECORDED) assert.ok(r.sound.length > 50_000 && r.roast.rows.length, r.roast.id);
 });
 
+test('every recorded roast says in English what each line means, with the same figures', () => {
+  const figures = (t) => (t.match(/\d[\d,:]*\d|\d/g) ?? []).sort();
+  for (const { person, language, roast: r } of RECORDED) {
+    const said = [...r.lines, r.worry, r.cap];
+    assert.equal(r.english?.length, said.length, `${person} ${language} ${r.id}`);
+    said.forEach((line, i) => {
+      assert.deepEqual(figures(r.english[i]), figures(line), line);
+      assert.match(r.english[i], /[a-z]/i);
+      assert.doesNotMatch(r.english[i], /[\u0900-\u097F\u0B80-\u0BFF]/);
+    });
+  }
+});
+
 test('an invented person answers with a recorded roast at once, and nothing is paid', async (t) => {
   const base = await open(t, { voice: broke, write: broke });
   const [r, v] = await lines(await fetch(`${base}/api/sample?who=kabir&language=tamil`, { method: 'POST' }));
   assert.equal(r.recorded, true);
+  assert.equal(r.english.length, r.lines.length + 2);
+  assert.match(credit(r), /The English is our own/);
   assert.ok(r.rows.length && r.limit && r.month === '2026-11');
   assert.match(v.audio, /^data:audio\/mpeg;base64,/);
 });
@@ -66,6 +81,8 @@ test('when the recorded ones are heard, a new one is written; with no money left
   const ask = async (base) => (await lines(await fetch(`${base}/api/sample?who=kabir&language=hinglish&seen=${seen}`, { method: 'POST' })))[0];
   const live = await ask(await open(t));
   assert.equal(live.recorded, false);
+  assert.equal(live.english, undefined); // nobody has read a live one, so nobody says what it means
+  assert.doesNotMatch(credit(live), /English/);
   assert.ok(!seen.split(',').includes(live.id));
   assert.equal((await ask(await open(t, { money: () => 0.5, voice: broke, write: broke }))).recorded, true);
 });
