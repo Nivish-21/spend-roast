@@ -8,7 +8,7 @@ The page: pick an invented person or bring a PDF, hear the roast with each word 
 
 It is public at https://spend-roast-production.up.railway.app, on Railway in Singapore, one copy with a kept disk. The settings, a rehearsal on this computer, the steps and a check from outside are in `scripts/`. `/spend` shows what has been spent and the limits. On 25 December 2026 a PDF of an invented month went in there and the voice came back in 3.2 seconds.
 
-The public page still runs the version of 25 December. The English lines and a few small fixes of 26 December are in this code and go up with the next update. The check from outside passed again on 28 December.
+The public page was brought up to date on 28 December, with the English lines and the small fixes of 26 December.
 
 The steps in the README were tried on 28 December from a fresh copy without a key, on a Mac with Node 24: the install took 8 seconds, every test passed, the page opened, a recorded roast came back and `samples/kabir.pdf` got its roast in writing.
 

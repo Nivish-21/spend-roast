@@ -6,7 +6,7 @@ Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out
 
 ![Three moments of one roast on a phone: a line in Tamil with its English below, the yearly figure on a black card, and the cap of ₹8,100](docs/page.png)
 
-The English under each line belongs to the recorded roasts of Kabir, Divya and Imran. It has been in this code since 27 December, and the public page gets it with its next update.
+The English under each line belongs to the recorded roasts of Kabir, Divya and Imran.
 
 Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
 
