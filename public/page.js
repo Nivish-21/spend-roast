@@ -2,6 +2,7 @@ import { ask, sampleUrl, statementForm, Trouble } from './ask.js';
 import { wake, load, play } from './sound.js';
 import { figure } from './timing.js';
 import { draw, letters } from './picture.js';
+import { trail } from './trail.js';
 import { told, credit, gaps, capSum } from './claims.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,8 @@ const monthOf = (m) => MONTHS[Number(m.slice(5)) - 1];
 
 // What this visit knows. The statement stays here in memory until the visitor starts over or leaves.
 const now = { language: document.querySelector('[data-language][aria-pressed=true]').dataset.language, who: null, file: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
+let last = null; // the last roast that was heard, until the visitor starts over or leaves
+const steps = trail(window, { front: () => front(), again: () => again() });
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -28,6 +31,7 @@ const store = {
 // ---- what is on the card -------------------------------------------------------------------------------------------
 
 function put(at, face) {
+  if (at !== 'door') { steps.leave(); $('last').hidden = true; }
   document.body.dataset.at = at;
   for (const f of $('card').children) f.hidden = f.id !== face;
   if (face !== 'line') $('card').classList.remove('out');
@@ -104,6 +108,11 @@ function showEnglish(text) {
   $('english').hidden = !text;
 }
 
+function showGuest() {
+  $('guest').textContent = now.who ? `Guest of honour: ${nameOf(now.who)}` : 'Guest of honour: you';
+  $('under').hidden = false;
+}
+
 function perform() {
   const { roast, clip, language } = now;
   now.stop?.();
@@ -113,7 +122,7 @@ function perform() {
   const cut = $('cut').firstElementChild;
   put('show', 'line');
   $('share').hidden = true;
-  $('under').hidden = false;
+  showGuest();
   $('skip').hidden = false;
   $('replay').hidden = true;
   showRows(roast);
@@ -275,7 +284,6 @@ async function start() {
   const { who, file, language, password } = now;
   const key = `${who ?? 'me'} ${language}`;
   const seen = now.seen[key] ??= [];
-  $('guest').textContent = who ? `Guest of honour: ${nameOf(who)}` : 'Guest of honour: you';
   if (file) say('Reading it.', { short: true, focus: false });
   // A recorded roast is there at once. A new one takes a few seconds, and says so.
   const slow = file ? 0 : setTimeout(() => say('Writing a new one.', { short: true, focus: false }), 400);
@@ -302,6 +310,7 @@ async function start() {
     await Promise.all([beat, letters(['900 40px Noto'], linesOf(roast).join(''), 1000)]);
     if (trip.signal.aborted) return;
     Object.assign(now, { roast, clip, picture: null });
+    last = { who, file, password, language, roast, clip };
     perform();
   } catch (e) {
     clearTimeout(slow);
@@ -342,13 +351,33 @@ function take(file) {
   start();
 }
 
-function home() {
+/** The front page. The last roast is still there for whoever came by the Back button. */
+function front() {
   now.stop?.();
   now.trip?.abort();
   Object.assign(now, { who: null, file: null, password: '', roast: null, clip: null, stop: null, picture: null });
   hideResult();
   put('door', 'door');
   showLock();
+  $('last').hidden = !last;
+  if (last) $('last').textContent = last.who ? `Back to ${nameOf(last.who)}'s roast` : 'Back to your roast';
+}
+
+/** The last roast once more, at its end, from where it can be played again. */
+function again() {
+  if (!last) return front();
+  now.stop?.();
+  now.trip?.abort();
+  Object.assign(now, last, { stop: null, picture: null });
+  speakIn(last.language);
+  finish();
+  showGuest();
+}
+
+function home() {
+  last = null;
+  front();
+  steps.home();
 }
 
 // ---- the cap -------------------------------------------------------------------------------------------------------
@@ -384,6 +413,7 @@ for (const b of document.querySelectorAll('[data-language]')) b.addEventListener
 });
 for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { Object.assign(now, { who: b.dataset.who, file: null }); start(); });
 $('home').addEventListener('click', home);
+$('last').addEventListener('click', again);
 $('mine').addEventListener('click', bring);
 $('file').addEventListener('change', (e) => take(e.target.files[0]));
 $('skip').addEventListener('click', finish);

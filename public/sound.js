@@ -30,8 +30,7 @@ const speed = (lines) => { const letters = lines.join(' ').length; return Math.m
 export async function load(dataUrl, lines) {
   if (!dataUrl) return { voice: false, length: speed(lines) + 0.5, words: timeWords(lines, { start: 0.3, end: speed(lines), found: [] }) };
   const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-  if (audio.src !== quiet) URL.revokeObjectURL(audio.src);
-  const blob = new Blob([bytes], { type: 'audio/mpeg' });
+  const src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })); // kept for the visit: Back and Forward can ask for it again
   let heard = null;
   let length = speed(lines);
   try {
@@ -39,8 +38,8 @@ export async function load(dataUrl, lines) {
     heard = pauses(sound.getChannelData(0), sound.sampleRate);
     length = sound.duration;
   } catch { heard = { start: 0.1, end: length, found: [] }; } // it may still play; the words then follow by length alone
-  audio.src = URL.createObjectURL(blob);
-  return { voice: true, length, words: timeWords(lines, heard) };
+  audio.src = src;
+  return { voice: true, src, length, words: timeWords(lines, heard) };
 }
 
 /** Runs the roast. tick(seconds) is called every frame, done() at the end. If the phone refuses the sound, the same
@@ -50,6 +49,7 @@ export function play(clip, { tick, done, refused }) {
   let over = false;
   const now = () => (clock === null ? audio.currentTime : (performance.now() - clock) / 1000);
   const goSilent = () => { clock = performance.now(); refused?.(); };
+  if (clip.voice && audio.src !== clip.src) audio.src = clip.src; // another roast was asked for in between
   if (clip.voice) { audio.currentTime = 0; audio.play().catch(goSilent); } else clock = performance.now();
   const frame = () => {
     if (over) return;
