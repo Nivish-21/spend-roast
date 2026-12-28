@@ -1,9 +1,10 @@
-import { ask, sampleUrl, statementForm, Trouble } from './ask.js';
+import { ask, sampleUrl, statementForm, confessionForm, Trouble } from './ask.js';
+import { questions, shown } from './questions.js';
 import { wake, load, play } from './sound.js';
 import { figure } from './timing.js';
 import { draw, letters } from './picture.js';
 import { trail } from './trail.js';
-import { told, credit, gaps, capSum } from './claims.js';
+import { told, credit, gaps, capSum, confessedSum } from './claims.js';
 
 const $ = (id) => document.getElementById(id);
 const LANG = { hinglish: 'hi', tamil: 'ta' };
@@ -20,7 +21,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const monthOf = (m) => MONTHS[Number(m.slice(5)) - 1];
 
 // What this visit knows. The statement stays here in memory until the visitor starts over or leaves.
-const now = { language: document.querySelector('[data-language][aria-pressed=true]').dataset.language, who: null, file: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
+const now = { language: document.querySelector('[data-language][aria-pressed=true]').dataset.language, who: null, file: null, answers: null, password: '', seen: {}, roast: null, clip: null, stop: null, trip: null };
 let last = null; // the last roast that was heard, until the visitor starts over or leaves
 const steps = trail(window, { front: () => front(), again: () => again() });
 const store = {
@@ -49,19 +50,21 @@ function buttons(where, list) {
 }
 
 /** A sentence on the card, with what to do about it. */
-function say(text, { more = '', acts = [], unlock = false, short = false, focus = true } = {}) {
+function say(text, { more = '', list: items = [], acts = [], unlock = false, short = false, focus = true } = {}) {
   hideResult();
   put('note', 'note');
   $('note').classList.toggle('short', short);
   $('note-say').textContent = text;
   $('note-more').textContent = more;
+  $('note-steps').hidden = !items.length;
+  $('note-steps').replaceChildren(...items.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
   $('unlock').hidden = !unlock;
   buttons('note-acts', acts);
   if (unlock) { $('password').value = ''; $('password').focus(); } else if (focus) $('note-say').focus({ preventScroll: true });
 }
 
 function hideResult() {
-  for (const id of ['proof', 'share', 'under', 'english']) $(id).hidden = true;
+  for (const id of ['proof', 'share', 'under', 'english', 'real']) $(id).hidden = true;
   $('hush').textContent = '';
 }
 
@@ -174,7 +177,7 @@ function finish() {
   $('end-say').lang = LANG[language];
   showEnglish(roast.english?.at(-1));
   $('end-cap').textContent = rs(roast.limit);
-  $('end-sum').textContent = `${name ? `${name}'s` : 'Your'} cap on ${roast.habit} for ${nextMonth(roast.month)}: half of the ${rs(roast.spent)} it cost in ${monthOf(roast.month)}, rounded down. That keeps ${rs(roast.saves)}.`;
+  $('end-sum').textContent = roast.confessed ? `By your own confession: ${rs(roast.spent)} a month on ${roast.habit}. The cap for ${nextMonth(roast.month)} is half of that, rounded down. That keeps ${rs(roast.saves)}.` : `${name ? `${name}'s` : 'Your'} cap on ${roast.habit} for ${nextMonth(roast.month)}: half of the ${rs(roast.spent)} it cost in ${monthOf(roast.month)}, rounded down. That keeps ${rs(roast.saves)}.`;
   buttons('end-acts', name
     ? [['Roast my statement', bring], [`Another one for ${name}`, () => start()]]
     : [[isLocked() ? 'Cap locked' : 'Lock this cap', lock], ['Roast me again', () => start()]]);
@@ -183,6 +186,7 @@ function finish() {
   const room = $('end').clientHeight - parseFloat(getComputedStyle($('end')).paddingTop) * 2 - ['end-say', 'end-sum', 'end-acts'].reduce((t, id) => t + $(id).offsetHeight, 0) - 28;
   const ratio = big.scrollWidth && (() => { const r = document.createRange(); r.selectNodeContents(big); return r.getBoundingClientRect().width / 40; })();
   big.style.setProperty('--fit', `${Math.max(44, Math.min(room / 0.95, (big.clientWidth * 0.98) / ratio, 260))}px`);
+  $('real').hidden = !roast.confessed;
   $('skip').hidden = true;
   $('replay').hidden = false;
   if (scrollY < $('card').offsetHeight) scrollTo({ top: 0, behavior: 'instant' }); // unless they are already down among the payments
@@ -222,7 +226,21 @@ function list(id, button, rows, first, all) {
 const sumOf = (rows) => rows.reduce((t, x) => t + x.amount, 0) / 100;
 const samePayments = (a, b) => a.length === b.length && a.every((x, i) => x.date === b[i].date && x.time === b[i].time && x.amount === b[i].amount);
 
+/** A confession has no payments behind it, only what was tapped. */
+function showConfession(r) {
+  $('proof-head').textContent = r.confessed ? 'By your own confession' : 'The payments behind this';
+  for (const id of ['confessed', 'change']) $(id).hidden = !r.confessed;
+  $('paid').hidden = Boolean(r.confessed);
+  if (!r.confessed) return;
+  $('confessed').replaceChildren(...r.confessed.said.map(([q, a]) => {
+    const row = document.createElement('div');
+    row.append(...[['dt', q], ['dd', a]].map(([kind, text]) => { const el = document.createElement(kind); el.textContent = text; return el; }));
+    return row;
+  }));
+}
+
 function showRows(r, over = false) {
+  showConfession(r);
   list('rows', 'more', r.rows, ROWS_AT_FIRST, false);
   const mixed = r.rows.some((x) => x.main); // one of them is a thing apart, so a total of them all means nothing
   $('proof-sum').textContent = `${r.rows.length} of ${r.payments} payments in ${monthOf(r.month)}${mixed ? '' : `, ${rs(sumOf(r.rows))} together`}.`;
@@ -232,7 +250,8 @@ function showRows(r, over = false) {
   // The cap and the yearly figure come from the biggest habit, which is often not what the joke was about.
   const same = samePayments(r.rows, r.capRows);
   $('capped').hidden = !over || same;
-  if (over && same) $('proof-sum').textContent = capSum(r);
+  if (r.confessed) $('proof-sum').textContent = confessedSum(r);
+  else if (over && same) $('proof-sum').textContent = capSum(r);
   if (over && !same) { $('cap-sum').textContent = capSum(r); list('cap-rows', 'cap-more', r.capRows, CAP_ROWS_AT_FIRST, false); }
   const { writer, facts, after } = told(r, now.who ? nameOf(now.who) : null);
   $('given').hidden = !over; // until the voice has come, or not, nobody knows what it was told
@@ -281,8 +300,8 @@ async function start() {
   now.trip?.abort();
   const trip = new AbortController();
   now.trip = trip;
-  const { who, file, language, password } = now;
-  const key = `${who ?? 'me'} ${language}`;
+  const { who, file, answers, language, password } = now;
+  const key = `${who ?? answers?.join('.') ?? 'me'} ${language}`;
   const seen = now.seen[key] ??= [];
   if (file) say('Reading it.', { short: true, focus: false });
   // A recorded roast is there at once. A new one takes a few seconds, and says so.
@@ -290,7 +309,7 @@ async function start() {
   let long;
   trip.signal.addEventListener('abort', () => { clearTimeout(slow); clearTimeout(long); });
   try {
-    const parts = ask(who ? sampleUrl(who, language, seen) : '/api/statement', who ? undefined : statementForm({ file, password, language, seen }), trip.signal);
+    const parts = ask(who ? sampleUrl(who, language, seen) : answers ? '/api/confession' : '/api/statement', who ? undefined : answers ? confessionForm(answers, language, seen) : statementForm({ file, password, language, seen }), trip.signal);
     let roast = (await parts.next()).value;
     clearTimeout(slow);
     if (trip.signal.aborted) return;
@@ -301,7 +320,8 @@ async function start() {
     }
     seen.push(roast.id);
     const beat = wait(BEAT_MS);
-    say(`${roast.payments} payments.`, { short: true, focus: false, more: roast.rows.length === 1 ? 'One of them is about to hurt.' : `${roast.rows.length} of them are about to hurt.` });
+    if (roast.confessed) say('Noted.', { short: true, focus: false, more: 'All of it will be used against you.' });
+    else say(`${roast.payments} payments.`, { short: true, focus: false, more: roast.rows.length === 1 ? 'One of them is about to hurt.' : `${roast.rows.length} of them are about to hurt.` });
     long = setTimeout(() => { $('note-more').textContent = 'The voice is on its way.'; }, LONG_MS);
     const voice = (await parts.next()).value;
     clearTimeout(long);
@@ -310,7 +330,7 @@ async function start() {
     await Promise.all([beat, letters(['900 40px Noto'], linesOf(roast).join(''), 1000)]);
     if (trip.signal.aborted) return;
     Object.assign(now, { roast, clip, picture: null });
-    last = { who, file, password, language, roast, clip };
+    last = { who, file, answers, password, language, roast, clip };
     perform();
   } catch (e) {
     clearTimeout(slow);
@@ -326,6 +346,7 @@ function trouble({ code, message }) {
   const over = ['Start over', home];
   if (code === 'needs-password' || code === 'wrong-password') return say(message, { unlock: true, acts: [] });
   if (['offline', 'lost', 'busy'].includes(code)) return say(message, { acts: [again, over] });
+  if (code === 'too-honest') return say(message, { acts: [['Bring the real numbers', bring], ['Change my answers', confess]] });
   if (code === 'slow') return say(message, { acts: [over] });
   return say(message, { acts: [other, over] });
 }
@@ -333,18 +354,81 @@ function trouble({ code, message }) {
 function bring() {
   now.stop?.();
   now.trip?.abort();
-  Object.assign(now, { who: null, roast: null }); // so a tap on a language here starts nobody's roast
-  say('Bring one month.', {
-    more: 'Download the statement from your bank or UPI app as a PDF. We read it in our server\'s memory and forget it. Sarvam gets one or two facts from it, such as “Placed 34 food orders”, and the finished roast to speak. It may keep those lines. It never gets the statement.',
-    acts: [['Choose the PDF', choose], ['Not now', home]],
+  Object.assign(now, { who: null, answers: null, roast: null }); // so a tap on a language here starts nobody's roast
+  say('No bank login needed.', {
+    more: 'One month as a PDF from Google Pay or PhonePe is enough. Which one do you pay with?',
+    acts: [...Object.keys(APPS).map((app) => [app, () => showApp(app)]), ['I have the PDF', choose]],
   });
+  promise();
+}
+
+// Each app's steps in the words of its own help page: support.google.com/pay/india/answer/7430307, read 28 December 2026, and
+// PhonePe's "How do I get a statement of my payments on PhonePe?", of which only the copy of October 2024 could be read.
+const APPS = {
+  'Google Pay': ['Open Google Pay and tap “See transaction history”.', 'Tap the three dots at the top right, then “Get statement”.', 'Choose last month and tap “Continue”. Save the PDF.', 'Come back here and choose it.'],
+  PhonePe: ['Open PhonePe and tap “History”.', 'Tap “Download Statement” at the top left.', 'Choose last month and tap “Proceed”. It wants an email address you have confirmed in the app.', 'Come back here and choose the PDF.'],
+  'My bank': ['In your bank\'s own app or website, download last month\'s statement as a PDF. HDFC, SBI and ICICI are the ones this can read.', 'Come back here and choose it. If it has a password, we ask for it here and never keep it.'],
+};
+
+function showApp(app) {
+  say(app, { list: APPS[app], acts: [['Choose the PDF', choose], ['Another app', bring]] });
+  promise();
+}
+
+/** Said wherever a statement is asked for. */
+function promise() {
+  $('hush').textContent = 'We read the PDF in our server\'s memory and forget it. Sarvam gets one or two facts from it, such as “Placed 34 food orders”, and the finished roast to speak. It may keep those lines. It never gets the statement.';
+}
+
+// ---- the confession ------------------------------------------------------------------------------------------------
+
+const DOUBLE_MS = 300; // a second tap this soon was meant for the question before
+let taps = [];
+let askedAt = 0;
+
+function confess() {
+  now.stop?.();
+  now.trip?.abort();
+  Object.assign(now, { who: null, file: null, answers: null, roast: null });
+  taps = [];
+  question();
+}
+
+function question() {
+  hideResult();
+  put('ask', 'ask');
+  const list = questions(taps);
+  const q = list[taps.length];
+  $('ask-say').textContent = q.ask;
+  $('answers').replaceChildren(...q.answers.map((_, i) => {
+    const { say: words, quip } = shown(q, i);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.append(...[['b', words], ['span', quip]].map(([kind, text]) => { const el = document.createElement(kind); el.textContent = text; return el; }));
+    b.addEventListener('click', () => answer(i));
+    return b;
+  }));
+  $('step').textContent = `${taps.length + 1} of 5`;
+  $('undo').hidden = !taps.length;
+  scrollTo({ top: 0, behavior: 'instant' });
+  $('ask-say').focus({ preventScroll: true });
+  askedAt = performance.now();
+}
+
+/** The last answer is the tap that lets the voice play. */
+function answer(i) {
+  if (now.answers || performance.now() - askedAt < DOUBLE_MS) return;
+  taps = [...taps, i];
+  if (taps.length < questions(taps).length) return question();
+  now.answers = taps;
+  start();
 }
 
 const choose = () => { $('file').value = ''; $('file').click(); };
 
 function take(file) {
   if (!file) return;
-  Object.assign(now, { who: null, file, password: '' });
+  Object.assign(now, { who: null, answers: null, file, password: '' });
   delete now.seen['me hinglish'];
   delete now.seen['me tamil'];
   if (file.size > MOST_BYTES) return trouble(new Trouble('too-big', 'That file is too big to read here. One month is all this needs.'));
@@ -355,7 +439,7 @@ function take(file) {
 function front() {
   now.stop?.();
   now.trip?.abort();
-  Object.assign(now, { who: null, file: null, password: '', roast: null, clip: null, stop: null, picture: null });
+  Object.assign(now, { who: null, file: null, answers: null, password: '', roast: null, clip: null, stop: null, picture: null });
   hideResult();
   put('door', 'door');
   showLock();
@@ -411,10 +495,13 @@ for (const b of document.querySelectorAll('[data-language]')) b.addEventListener
   speakIn(b.dataset.language);
   if (document.body.dataset.at !== 'door' && (now.who || now.roast)) start();
 });
-for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { Object.assign(now, { who: b.dataset.who, file: null }); start(); });
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { Object.assign(now, { who: b.dataset.who, file: null, answers: null }); start(); });
 $('home').addEventListener('click', home);
 $('last').addEventListener('click', again);
 $('mine').addEventListener('click', bring);
+$('real').addEventListener('click', bring);
+for (const id of ['confess', 'change']) $(id).addEventListener('click', confess);
+$('undo').addEventListener('click', () => { if (now.answers) return; taps = taps.slice(0, -1); question(); });
 $('file').addEventListener('change', (e) => take(e.target.files[0]));
 $('skip').addEventListener('click', finish);
 $('replay').addEventListener('click', perform);

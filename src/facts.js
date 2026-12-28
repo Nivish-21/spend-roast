@@ -188,7 +188,11 @@ export function findCap(rawRows) {
   const biggest = top(new Map([...by(fun, (r) => r.cat)].filter(([, g]) => isHabit(g))), sum);
   if (!biggest || sum(biggest[1]) < 1000_00) return null;
   const [cat, rows] = biggest;
-  const spent = sum(rows);
+  return capFor(cat, sum(rows), rows.map((r) => r.i));
+}
+
+/** The cap and the yearly figure from what one habit cost in a month, in paise. */
+export function capFor(cat, spent, proof = []) {
   const cap = Math.floor(spent / 2 / 100_00) * 100;
   const yearly = (Math.ceil((spent * 12) / 100_000) - 1) * 1000; // the whole thousand below it, so "more than" is true even of a round sum
   return {
@@ -198,6 +202,6 @@ export function findCap(rawRows) {
       cap: CLOSING[language].cap(HABIT[language][cat], inr(cap * 100)),
     }),
     numbers: [n(cap, 'rupees'), n(yearly, 'rupees')],
-    proof: rows.map((r) => r.i),
+    proof,
   };
 }

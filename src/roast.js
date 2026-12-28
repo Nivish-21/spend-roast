@@ -43,6 +43,9 @@ function asWritten(fact, idea, cap, language) {
   return { lines, ...close(cap, language, its), idea: its };
 }
 
+/** A joke with this person's figures in it, and its own endings. */
+export const ideaOf = ({ fact, idea }, cap, language) => asWritten(fact, idea, cap, language).idea;
+
 // What the screen shows beside the words: the payments that prove them, and the sums behind the cap. main: the very
 // payment the joke names, by its price or its hour, when it is about one and not about all of them. given: all that
 // Sarvam's writer is told about this person, word for word.
@@ -69,10 +72,17 @@ export function again(all, { id, language, lines, worry, cap: limit, by }) {
 }
 
 /** { id, lines, worry, cap, rows, by } or null when the month is too clean to roast. */
-export async function roast(all, language, { seen = [], random = Math.random, write = draft, onFault = report, waitMs = WAIT_MS } = {}) {
+export async function roast(all, language, options) {
   const rows = lastFullMonth(all); // three months in one file are not "this month"
-  const facts = findFacts(rows);
   const cap = findCap(rows);
+  const told = await tell(findFacts(rows), cap, language, options);
+  if (!told) return null;
+  const { id, fact, joke, ...said } = told;
+  return { ...around(rows, id, fact, cap, said.lines, joke), ...said };
+}
+
+/** The words alone, for facts from anywhere: { id, fact, joke, lines, worry, cap, by } or null when there is nothing to say. */
+export async function tell(facts, cap, language, { seen = [], random = Math.random, write = draft, onFault = report, waitMs = WAIT_MS } = {}) {
   if (!facts.length || !cap) return null;
   const passed = [...seen];
   for (let left = choices(facts, language).length; left > 0; left--) {
@@ -85,7 +95,7 @@ export async function roast(all, language, { seen = [], random = Math.random, wr
     }
     const { good, reason } = await firstGood(Array.from({ length: TRIES }, () => write({ facts: [fact], cap, language, idea, temperature: 0.5 })), waitMs);
     const { lines, worry, cap: limit } = good ?? plain;
-    return { ...around(rows, id, fact, cap, lines, plain.idea.joke), lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea', ...(reason && { reason }) };
+    return { id, fact, joke: plain.idea.joke, lines, worry, cap: limit, by: good ? 'sarvam-105b' : 'idea', ...(reason && { reason }) };
   }
   return null;
 }

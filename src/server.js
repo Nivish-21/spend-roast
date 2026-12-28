@@ -7,12 +7,14 @@ import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
-import { roast as writeRoast } from './roast.js';
+import { roast as writeRoast, tell as writeConfession } from './roast.js';
+import { factsOf, fits, around, shelf } from './confess.js';
+import { confession } from '../public/questions.js';
 import { lastFullMonth } from './month.js';
-import { left, accounts, parsePages } from './sarvam.js';
+import { left, accounts, parsePages, DATA } from './sarvam.js';
 import { rowsFromScan } from './scan.js';
-import { PEOPLE, recorded } from './people.js';
-import { LANGUAGES, anyVoice, say as sayAloud } from './voice.js';
+import { PEOPLE, RECORDED, recorded } from './people.js';
+import { LANGUAGES, FIRST_VOICE, anyVoice, say as sayAloud } from './voice.js';
 import { limiter, gate, visitor, LIMITS } from './limits.js';
 
 const VOICE_WAIT_MS = 8000; // the default: a voice takes one or two seconds; past this the roast goes on in writing
@@ -46,6 +48,7 @@ export const SAY = {
   'not-a-statement': 'No payments found in this one. It reads statements from HDFC, SBI, ICICI, PhonePe and Google Pay.',
   'does-not-add-up': 'The payments in this one do not add up to its own balance, and nobody gets roasted on wrong numbers. Try downloading it again.',
   'too-clean': 'Nothing here adds up to a habit worth roasting. Try another month.',
+  'too-honest': 'Either you are a saint or you are lying. Your statement would know.',
   'no-file': 'Pick a statement first.',
   slow: 'That is a lot of roasting. Come back in a while.',
   busy: 'A few people are being roasted right now. Try again in a minute.',
@@ -123,7 +126,7 @@ const seenOf = (s) => String(s ?? '').split(',').filter((x) => /^[a-z]+-\d$/.tes
 const note = (where, e) => console.error(new Date().toISOString(), where, e?.name ?? 'Error', e?.status ?? '', String(e?.stack ?? '').split('\n').filter((l) => /^\s+at .*\/src\//.test(l)).slice(0, 2).map((l) => l.trim().replace(/\(?file:.*\/src\//, '(src/')).join(' < '));
 
 /** Everything that touches the outside can be handed in, so the tests pay for nothing. */
-export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, scan = parsePages, money = left, books = accounts, scans = PAGE_TAKES_PICTURES && KEPT_DAYS > 0, visitorHeader = process.env.VISITOR_HEADER?.toLowerCase(), now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
+export function makeServer({ dir = fileURLToPath(new URL('../public/', import.meta.url)), read = readStatement, write = writeRoast, voice = sayAloud, tell = writeConfession, kept = shelf(path.join(DATA, 'confessions')), scan = parsePages, money = left, books = accounts, scans = PAGE_TAKES_PICTURES && KEPT_DAYS > 0, visitorHeader = process.env.VISITOR_HEADER?.toLowerCase(), now = Date.now, voiceWaitMs = VOICE_WAIT_MS } = {}) {
   const files = pageFiles(dir);
   const mayAsk = limiter(LIMITS.asks, now);
   const mayRead = limiter(LIMITS.statements, now);
@@ -146,6 +149,30 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     return Promise.race([sound, late]).catch((e) => note('voice', e)).finally(() => clearTimeout(clock));
   }
 
+  /** No statement: five answers. A roast that was spoken before is played when every word of it is true of these answers too;
+   *  a new one is kept for the next person, without anything that says who confessed. */
+  async function confess(req, res, who) {
+    const form = new URLSearchParams((await bodyOf(req, 4096)).toString());
+    const c = confession(String(form.get('answers') ?? '').split('.').map(Number));
+    if (!c) throw new Told('lost');
+    const language = languageOf(form.get('language'));
+    const seen = seenOf(form.get('seen'));
+    const { facts, cap } = factsOf(c);
+    if (!facts.length || !cap) throw new Told('too-honest');
+    const spoken = [...RECORDED.filter((r) => r.language === language).map(({ roast: { rows, ...r }, ...x }) => ({ ...x, ...r })), ...kept.all.filter((r) => r.language === language)]
+      .flatMap((r) => { const why = fits(r, facts, cap); return why ? [{ speaker: r.speaker, sound: r.sound, roast: { ...around(c, cap, why, now()), lines: r.lines, worry: r.worry, cap: r.cap, by: r.by, ...(r.english && { english: r.english }) } }] : []; });
+    const best = (list) => list.find((r) => r.speaker === FIRST_VOICE) ?? list[0];
+    const fresh = best(spoken.filter((r) => !seen.includes(r.roast.id)));
+    if (fresh) return play(res, fresh);
+    const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
+    if (unpaid && spoken.length) return play(res, best(spoken));
+    const told = await tell(facts, cap, language, { seen, ...(unpaid && { write: unasked }) });
+    if (!told) throw new Told('too-honest');
+    const { fact, joke, ...said } = told;
+    start(res);
+    return speakTo(res, { ...around(c, cap, { id: said.id, fact, joke }, now()), ...said }, language, unpaid ? { unpaid } : {}, (r) => kept.add({ ...said, language, ...r }));
+  }
+
   function play(res, clip) {
     start(res);
     send(res, { type: 'roast', recorded: true, speaker: clip.speaker, ...clip.roast });
@@ -154,13 +181,14 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
   }
 
   /** A real person's roast. The answer has already begun, with how many payments were read. */
-  async function speakTo(res, roast, language, notes) {
+  async function speakTo(res, roast, language, notes, keep) {
     const speaker = anyVoice(language);
     send(res, { type: 'roast', recorded: false, speaker, ...roast, ...notes });
     if (notes.unpaid) send(res, silent);
     else if (!res.destroyed) { // nobody is left to hear it: do not pay for it
       const sound = await inTime(voice(roast, language, speaker, false));
       send(res, sound ? aloud(sound) : silent);
+      if (sound) try { keep?.({ speaker, sound }); } catch (e) { note('keep', e); } // it was heard; the next one is only paid for again
     }
     res.end();
   }
@@ -245,6 +273,7 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     const who = visitor(req, visitorHeader);
     if (!mayAsk(who)) throw new Told('slow', 429);
     if (url.pathname === '/api/sample') return sample(req, res, who, url.searchParams);
+    if (url.pathname === '/api/confession') return confess(req, res, who);
     if (url.pathname === '/api/statement') return statement(req, res, who);
     throw new Told('nowhere', 404);
   }

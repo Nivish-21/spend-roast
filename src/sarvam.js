@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const API = 'https://api.sarvam.ai';
-const DATA = process.env.DATA_DIR || '.data';
+export const DATA = process.env.DATA_DIR || '.data';
 const LIMIT_RS = Number(process.env.SPEND_LIMIT_RS || 50);
 const DAY_LIMIT_RS = Number(process.env.DAY_LIMIT_RS || LIMIT_RS);
 if (!(LIMIT_RS > 0 && DAY_LIMIT_RS > 0)) throw new Error('SPEND_LIMIT_RS and DAY_LIMIT_RS have to be numbers of rupees'); // NaN would switch the limit off
