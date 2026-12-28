@@ -1,4 +1,4 @@
-// Puts the last pushed commit on Railway. Without --go it only prints what it would do.
+// Puts the last pushed commit on Railway. Without --go it only prints what it would do. With --no-roast the check at the end stays free.
 // Needs: the railway command, signed in; SARVAM_API_KEY in the environment. The key goes in through stdin, never on a command line.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -75,7 +75,7 @@ if (!go) { console.log('\nNothing was sent. With --go this is what would run, an
 const address = known() ?? quiet('railway', ['domain', ...on, '--json']).match(/[\w-]+(?:\.[\w-]+)*\.railway\.app/)?.[0];
 if (!address) stop('It is up, but the address could not be read. Find it with: railway domain. Then: node scripts/check-live.js https://<address>');
 for (let i = 0; i < 60 && !(await fetch(`https://${address}/healthz`).then((r) => r.ok, () => false)); i++) await new Promise((r) => { setTimeout(r, 5000); });
-const bad = await checkLive(`https://${address}`, { oneRoast: true });
+const bad = await checkLive(`https://${address}`, { oneRoast: !process.argv.includes('--no-roast') });
 run(['restart', ...on, '--yes'], { must: false, timeout: 60_000 }); // it restarts at once and then never says so; the check used up this address's turns, and they are kept in memory only
 console.log(bad ? `\n${bad} checks failed. Take it down with: railway down --service ${NAME}` : `\nhttps://${address}\nOne thing is left, by hand in Railway: Variables, SARVAM_API_KEY, Seal. After that nobody can read the key back.`);
 process.exitCode = bad ? 1 : 0;

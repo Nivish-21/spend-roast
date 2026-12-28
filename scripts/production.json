@@ -3,6 +3,6 @@
   "HOST": "0.0.0.0",
   "DATA_DIR": "/data",
   "SPEND_LIMIT_RS": "40",
-  "DAY_LIMIT_RS": "8",
+  "DAY_LIMIT_RS": "20",
   "VISITOR_HEADER": "x-real-ip"
 }
