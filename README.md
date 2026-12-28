@@ -2,13 +2,25 @@
 
 Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out loud in Hinglish or Tamil in about twenty seconds, and leaves you with one spending cap for next month.
 
-**Try it: https://spend-roast-production.up.railway.app** Three invented people are there to be roasted if you would rather not bring your own statement.
+**Try it: https://spend-roast-production.up.railway.app** Tap Kabir with the sound on: it takes about twenty seconds. To see it read a statement, tap "Roast my statement" and give it your own month as a PDF, or [this invented one](https://github.com/Nivish-21/spend-roast/raw/main/samples/kabir.pdf).
+
+![Three moments of one roast on a phone: a line in Tamil with its English below, the yearly figure on a black card, and the cap of ₹8,100](docs/page.png)
+
+The English under each line belongs to the recorded roasts of Kabir, Divya and Imran. It has been in this code since 27 December, and the public page gets it with its next update.
 
 Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it was written from 25 December 2026 onwards.
 
 > Swiggy-ல 3:07 AM-க்கு order. அந்த நேரத்துல உனக்காக முழிச்சிருந்தது ஒரே ஒரு ஆள் தான். அவருக்கும் அதுக்கு காசு குடுக்கணும்.
 >
-> *An order to Swiggy at 3:07 AM. Only one person was awake for you at that hour. And even they had to be paid for it.*
+> *An order to Swiggy at 3:07 AM. Only one person was awake for you at that hour. And even they had to be paid.*
+
+## What each Sarvam product does here
+
+| Product | Its job | Where |
+|---|---|---|
+| Sarvam 105B | Writes the roast from one or two facts | `src/writer.js` |
+| Bulbul v4 Flash | Says it out loud, in Hinglish or Tamil | `src/voice.js` |
+| Document AI | Read the statements of the three invented people off pictures of the pages | `src/sarvam.js` (`parsePages`), `src/scan.js`, `scripts/read-samples.js` |
 
 ## How it works
 
@@ -20,7 +32,7 @@ Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it wa
 6. **Bulbul v4 Flash says it** (`src/voice.js`). Sarvam sends no word timings, so `public/timing.js` finds the pauses in the sound and works out when each word is said.
 7. **The cap comes from code**: half of what the biggest avoidable habit cost, for next month.
 
-Sarvam's **Document AI** read the statements of the three invented people off pictures of the pages (`scripts/read-samples.js`), and the demo runs on what it read. All 278 payments came back right to the paisa. A test compares them on every run.
+The demo runs on what Document AI read off the three invented statements. All 278 payments came back right to the paisa. A test compares them on every run.
 
 ## What happens to a statement
 
