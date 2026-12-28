@@ -7,7 +7,7 @@ import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
-import { roast as writeRoast, tell as writeConfession } from './roast.js';
+import { roast as writeRoast, tell as writeConfession, choices } from './roast.js';
 import { factsOf, leading, fits, around, shelf } from './confess.js';
 import { confession } from '../public/questions.js';
 import { lastFullMonth } from './month.js';
@@ -154,7 +154,8 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
    *  a new one is kept for the next person, without anything that says who confessed. */
   async function confess(req, res, who) {
     const form = new URLSearchParams((await bodyOf(req, 4096)).toString());
-    const c = confession(String(form.get('answers') ?? '').split('.').map(Number));
+    const answers = String(form.get('answers') ?? '');
+    const c = /^\d(\.\d)*$/.test(answers) ? confession(answers.split('.').map(Number)) : null;
     if (!c) throw new Told('lost');
     const language = languageOf(form.get('language'));
     const seen = seenOf(form.get('seen'));
@@ -163,16 +164,18 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     if (!facts.length || !cap) throw new Told('too-honest');
     const spoken = [...RECORDED.filter((r) => r.language === language).map(({ roast: { rows, ...r }, ...x }) => ({ ...x, ...r })), ...kept.all.filter((r) => r.language === language)]
       .flatMap((r) => { const why = fits(r, facts, cap); return why ? [{ speaker: r.speaker, sound: r.sound, roast: { ...around(c, cap, why, now()), lines: r.lines, worry: r.worry, cap: r.cap, by: r.by, ...(r.english && { english: r.english }) } }] : []; });
-    const best = (list) => list.find((r) => r.speaker === FIRST_VOICE) ?? list[0];
-    const fresh = best(spoken.filter((r) => !seen.includes(r.roast.id)));
-    if (fresh) return play(res, fresh);
-    const unpaid = money() < LIVE_ROAST_RS || !mayPay(who);
-    if (unpaid && spoken.length) return play(res, best(spoken));
+    const fresh = spoken.filter((r) => !seen.includes(r.roast.id));
+    if (fresh.length) return play(res, fresh.find((r) => r.speaker === FIRST_VOICE) ?? fresh[0]);
+    // Every joke was heard: the one from longest ago once more, not a new version of it for money.
+    const heardAll = choices(facts, language).every((x) => seen.includes(x.id));
+    const unpaid = !(heardAll && spoken.length) && (money() < LIVE_ROAST_RS || !mayPay(who));
+    if ((heardAll || unpaid) && spoken.length) return play(res, spoken.sort((a, b) => seen.lastIndexOf(a.roast.id) - seen.lastIndexOf(b.roast.id))[0]);
     const told = await tell(facts, cap, language, { seen, ...(unpaid && { write: unasked }) });
     if (!told) throw new Told('too-honest');
     const { fact, joke, ...said } = told;
     start(res);
-    return speakTo(res, { ...around(c, cap, { id: said.id, fact, joke }, now()), ...said }, language, unpaid ? { unpaid } : {}, (r) => kept.add({ ...said, language, ...r }));
+    const roast = { ...around(c, cap, { id: said.id, fact, joke }, now()), ...said };
+    return speakTo(res, roast, language, unpaid ? { unpaid } : {}, (r) => kept.add({ ...said, language, facts: roast.given.facts, ...r }));
   }
 
   function play(res, clip) {

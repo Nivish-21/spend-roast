@@ -346,7 +346,7 @@ function trouble({ code, message }) {
   const over = ['Start over', home];
   if (code === 'needs-password' || code === 'wrong-password') return say(message, { unlock: true, acts: [] });
   if (['offline', 'lost', 'busy'].includes(code)) return say(message, { acts: [again, over] });
-  if (code === 'too-honest') return say(message, { acts: [['Bring the real numbers', bring], ['Change my answers', confess]] });
+  if (code === 'too-honest') return say(message, { acts: [['Bring the real numbers', bring], ['Change my answers', () => confess()]] });
   if (code === 'slow') return say(message, { acts: [over] });
   return say(message, { acts: [other, over] });
 }
@@ -356,7 +356,7 @@ function bring() {
   now.trip?.abort();
   Object.assign(now, { who: null, answers: null, roast: null }); // so a tap on a language here starts nobody's roast
   say('No bank login needed.', {
-    more: 'One month as a PDF from Google Pay or PhonePe is enough. Which one do you pay with?',
+    more: 'One month as a PDF from Google Pay or PhonePe is enough. Paytm\'s cannot be read yet. Which one do you pay with?',
     acts: [...Object.keys(APPS).map((app) => [app, () => showApp(app)]), ['I have the PDF', choose]],
   });
   promise();
@@ -386,11 +386,11 @@ const DOUBLE_MS = 300; // a second tap this soon was meant for the question befo
 let taps = [];
 let askedAt = 0;
 
-function confess() {
+function confess(anew = true) {
   now.stop?.();
   now.trip?.abort();
   Object.assign(now, { who: null, file: null, answers: null, roast: null });
-  taps = [];
+  if (anew || taps.length === questions(taps).length) taps = [];
   question();
 }
 
@@ -500,7 +500,8 @@ $('home').addEventListener('click', home);
 $('last').addEventListener('click', again);
 $('mine').addEventListener('click', bring);
 $('real').addEventListener('click', bring);
-for (const id of ['confess', 'change']) $(id).addEventListener('click', confess);
+$('confess').addEventListener('click', () => confess(false)); // after Back in the middle it goes on where it was
+$('change').addEventListener('click', () => confess());
 $('undo').addEventListener('click', () => { if (now.answers) return; taps = taps.slice(0, -1); question(); });
 $('file').addEventListener('change', (e) => take(e.target.files[0]));
 $('skip').addEventListener('click', finish);

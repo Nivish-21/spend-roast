@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { capFor } from './facts.js';
 import { choices, ideaOf } from './roast.js';
-import { needed } from './writer.js';
+import { needed, close } from './writer.js';
 import { check } from './check.js';
 
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
@@ -15,7 +15,7 @@ const n = (value, unit) => ({ value, unit });
 export function factsOf(c) {
   const total = c.count * c.price;
   const facts = [];
-  const add = (id, sting, say, numbers, slots, extra = {}) => facts.push({ id, sting, say, numbers, slots, shops: [], days: [], proof: [], ...extra });
+  const add = (id, sting, say, numbers, slots, extra = {}) => facts.push({ id, sting, say, numbers, slots, shops: [], days: [], proof: [], confessed: true, ...extra });
   if (c.clock) add('late', 10, [`The latest order was placed at ${c.clock}, from ${c.shop}.`], [n(c.clock.split(' ')[0], 'clock')], { shop: c.shop, clock: c.clock }, { shops: [c.shop], night: true });
   if (c.saved && total >= 5 * c.saved) add('saving', 9, [`Put ${inr(c.saved)} into an investment.`, `Spent ${inr(total)} on ordering food.`], [n(c.saved, 'rupees'), n(total, 'rupees')], { saved: inr(c.saved), food: inr(total) }, { saving: true });
   if (c.burst) add('burst', 9, [`On one day, placed ${c.burst} separate quick-delivery orders.`], [n(c.burst, 'orders')], { burst: c.burst });
@@ -46,23 +46,29 @@ export function around(c, cap, { id, fact, joke }, now = Date.now()) {
   };
 }
 
-/** Whether a roast that was spoken before is true, word for word, of this confession as well. Returns what around() needs, or null. */
-export function fits({ id, language, lines, worry, cap: limit }, facts, cap) {
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Whether a roast that was spoken before is true, word for word, of this confession as well. Returns what around() needs, or null.
+ *  The check compares figures, and two habits can cost the same. So the closing lines have to be the ones about this habit, and
+ *  a kept roast has to stand on the very same facts: nine in a day is not nine in a month. */
+export function fits({ id, language, lines, worry, cap: limit, facts: stoodOn }, facts, cap) {
   const choice = choices(facts, language).find((x) => x.id === id);
   if (!choice) return null;
   const idea = ideaOf(choice, cap, language);
+  if (!same({ worry, cap: limit }, close(cap, language, idea))) return null;
+  if (stoodOn && !same(stoodOn, needed(choice.fact, idea.joke))) return null;
   return check({ lines, worry, cap: limit }, [choice.fact], cap, language, idea).length ? null : { id, fact: choice.fact, joke: idea.joke };
 }
 
-/** Roasts spoken for a confession, kept for the next person with the same habit, so each is paid for once. Nothing says who
- *  confessed or when. The money limit bounds how many there can be. */
+/** Roasts spoken for a confession, kept for the next person with the same habit, so each is paid for once. Nothing in
+ *  them says who confessed. The money limit bounds how many there can be. */
 export function shelf(dir) {
   const read = (f) => { try { const { sound, ...r } = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); return { ...r, sound: Buffer.from(sound, 'base64') }; } catch { return null; } };
   const all = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => f.endsWith('.json')).map(read).filter(Boolean);
   return {
     all,
-    add({ id, language, speaker, lines, worry, cap, by, sound }) {
-      const r = { id, language, speaker, lines, worry, cap, by };
+    add({ id, language, speaker, lines, worry, cap, by, facts, sound }) {
+      const r = { id, language, speaker, lines, worry, cap, by, facts };
       all.push({ ...r, sound });
       const name = crypto.createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 20);
       fs.mkdirSync(dir, { recursive: true });

@@ -8,9 +8,10 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-confess-'));
 process.env.DATA_DIR = dir;
 process.env.SARVAM_API_KEY = 'not-a-key';
 const { WEAKNESS, questions, confession, shown } = await import('../public/questions.js');
-const { factsOf, shelf } = await import('../src/confess.js');
-const { choices, tell } = await import('../src/roast.js');
+const { factsOf, fits, shelf } = await import('../src/confess.js');
+const { choices, ideaOf, tell } = await import('../src/roast.js');
 const { makeServer, SAY } = await import('../src/server.js');
+const { close, needed } = await import('../src/writer.js');
 const { told, credit, confessedSum } = await import('../public/claims.js');
 test.after(() => fs.rmSync(dir, { recursive: true }));
 
@@ -57,6 +58,28 @@ test('every confession there can be gets a roast that passes the check, with fig
   assert.ok(free.length <= 6 && free.every((c) => c.cat === 'shopping' && c.count * c.price < 5000));
 });
 
+test('a kept roast is never played to somebody with another habit or other facts, whatever the figures', () => {
+  // Every joke of every confession, as it would be kept, offered to every confession that has the same figures in it.
+  const groups = new Map();
+  for (const picks of every()) {
+    const c = confession(picks);
+    const { facts, cap } = factsOf(c);
+    if (cap) for (const language of LANGUAGES) for (const x of choices(facts, language)) {
+      const idea = ideaOf(x, cap, language);
+      const on = needed(x.fact, idea.joke);
+      const key = JSON.stringify([language, x.id, idea.joke, cap.cap, cap.yearly]);
+      if (!groups.has(key)) groups.set(key, new Map());
+      groups.get(key).set(`${c.cat} ${on}`, { cat: c.cat, on, facts, cap, kept: { id: x.id, language, lines: idea.joke.split(/(?<=[.!?।]["']?)\s+/), ...close(cap, language, idea), facts: on } });
+    }
+  }
+  let mixed = 0;
+  for (const group of groups.values()) for (const a of group.values()) for (const b of group.values()) {
+    assert.equal(Boolean(fits(a.kept, b.facts, b.cap)), a === b, `${a.cat}, ${a.on} for ${b.cat}, ${b.on}`);
+    if (a !== b) mixed++;
+  }
+  assert.ok(mixed > 10, 'there are such pairs, or this proves nothing');
+});
+
 test('anything that is not five answers to the five questions is nothing', () => {
   for (const bad of [[], [0], [0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [9, 0, 0, 0, 0], [0, 4, 0, 0, 0], [0, -1, 0, 0, 0], [0, 0.5, 0, 0, 0], [NaN], [0, 0, 0, 0, NaN]]) assert.equal(confession(bad), null);
   assert.ok(WEAKNESS.answers.every((a) => a.then.length === 4));
@@ -95,7 +118,7 @@ test('a new one is spoken once and kept for the next person, with nothing about 
   const [b] = await again.confess(CABS);
   assert.deepEqual([b.recorded, b.id, again.heard.length, first.heard.length], [true, a.id, 0, 1]);
   const [file] = fs.readdirSync(folder);
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(folder, file)))).sort(), ['by', 'cap', 'id', 'language', 'lines', 'sound', 'speaker', 'worry']);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(folder, file)))).sort(), ['by', 'cap', 'facts', 'id', 'language', 'lines', 'sound', 'speaker', 'worry']);
   assert.equal((await again.confess(taps('Cabs', '50', '₹280', '₹45', 'Two at most')))[0].recorded, false, 'other figures, another roast');
 });
 
@@ -116,12 +139,14 @@ test('the weakness they named is roasted first, their subscriptions only when th
   const picks = taps('Quick delivery', '45', '₹450', '9', '8');
   const heard = [];
   for (let i = 0; i < 4; i++) heard.push((await confess(picks, 'hinglish', heard.join()))[0].id);
-  assert.match(heard.join(), /^burst-\d,burst-\d,burst-\d,subs-\d$/);
+  assert.match(heard.join(), /^burst-\d,burst-\d,burst-\d,subs-1$/);
+  const [r] = await confess(picks, 'hinglish', heard.join());
+  assert.deepEqual([r.recorded, r.id], [true, heard[0]], 'when all were heard the first comes back, and nothing is paid');
 });
 
 test('nonsense is refused, and somebody with nothing to confess is told so', async (t) => {
   const { send } = await open(t);
-  for (const answers of ['', '0', '0.0.0.0.0.0', '99.0.0.0.0', 'a.b.c.d.e', '__proto__']) assert.equal((await send({ answers })).status, 400, answers);
+  for (const answers of ['', '0', '0.0.0.0.0.0', '99.0.0.0.0', 'a.b.c.d.e', '__proto__', '0..0.0.0', '0x1.0.0.0.0', '0.0.0.0.0.']) assert.equal((await send({ answers })).status, 400, answers);
   assert.equal((await send({ answers: '0.'.repeat(4000) })).status, 413);
   const res = await send({ answers: taps('Online shopping', '4', '₹450', 'None', 'Two at most').join('.') });
   assert.deepEqual(await res.json(), { code: 'too-honest', say: SAY['too-honest'] });
