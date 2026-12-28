@@ -65,7 +65,7 @@ h1 { font-size: clamp(34px, 11vw, 60px); font-weight: 900; font-stretch: 72%; li
 .english { padding-top: 12px; min-height: calc(12px + 3 * 1.4em); font-size: 17px; line-height: 1.4; text-wrap: pretty; }
 .hush { color: var(--quiet); font-size: 15px; }
 .hush:empty { display: none; }
-[data-at='door'] .hush { margin-top: 12px; } /* nothing else stands between it and the card there */
+[data-at='door'] .hush, [data-at='note'] .hush { margin-top: 12px; } /* nothing else stands between it and the card there */
 
 #note { justify-content: center; gap: 14px; }
 #note h2, #end h2 { font-weight: 800; font-stretch: 86%; font-size: clamp(22px, 6.2vw, 32px); line-height: 1.22; text-wrap: balance; }
@@ -79,7 +79,7 @@ h1 { font-size: clamp(34px, 11vw, 60px); font-weight: 900; font-stretch: 72%; li
 #answers button { width: 100%; min-height: 50px; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 12px; padding: 6px 0; text-align: left; border-top: 2px solid var(--room); }
 #answers b { font-size: 21px; font-weight: 800; font-stretch: 86%; }
 #answers span { font-size: 15px; font-weight: 500; }
-.step { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 500; border-top: 2px solid var(--room); }
+.step { min-height: 46px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 500; border-top: 2px solid var(--room); }
 .step button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 #note-steps { padding-left: 1.3em; font-size: 16px; font-weight: 600; line-height: 1.38; max-width: 46ch; }
 #note-steps li + li { margin-top: 6px; }
@@ -117,10 +117,11 @@ td { height: 42px; border-bottom: 1px solid var(--rule); color: var(--quiet); fo
 td:nth-child(3) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 td:last-child { text-align: right; padding-right: 0; }
 tr.main td { color: var(--light); font-weight: 800; }
-.text { min-height: 48px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.text { min-height: 48px; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 dl > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 42px; border-bottom: 1px solid var(--rule); }
 dt { color: var(--quiet); font-size: 15px; }
 dd { margin: 0; font-weight: 800; text-align: right; }
+#real { margin-top: 4px; }
 details { margin-top: 8px; border-bottom: 1px solid var(--rule); }
 summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; list-style: none; }
 summary::-webkit-details-marker { display: none; }

@@ -2,7 +2,7 @@
 
 Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out loud in Hinglish or Tamil in about twenty seconds, and leaves you with one spending cap for next month.
 
-**Try it: https://spend-roast-production.up.railway.app** Tap Kabir with the sound on: it takes about twenty seconds. To see it read a statement, tap "Roast my statement" and give it your own month as a PDF, or [this invented one](https://github.com/Nivish-21/spend-roast/raw/main/samples/kabir.pdf).
+**Try it: https://spend-roast-production.up.railway.app** Tap Kabir with the sound on: it takes about twenty seconds. No statement at hand? Tap "No statement? Confess.": five taps, no file and no login. To see it read a statement, tap "Roast my statement" and give it your own month as a PDF, or [this invented one](https://github.com/Nivish-21/spend-roast/raw/main/samples/kabir.pdf).
 
 ![Three moments of one roast on a phone: a line in Tamil with its English below, the yearly figure on a black card, and the cap of ₹8,100](docs/page.png)
 
@@ -33,6 +33,13 @@ Built for the Sarvam Year-End Hackathon, track 03, Save More Money. All of it wa
 7. **The cap comes from code**: half of what the biggest avoidable habit cost, for next month.
 
 The demo runs on what Document AI read off the three invented statements. All 278 payments came back right to the paisa. A test compares them on every run.
+
+## Without a statement
+
+Few people will fetch a bank statement to be laughed at, so there is a second way in. Five questions with ready answers (`public/questions.js`), each one a plain figure: 34 orders a month, ₹480 each, the latest at 3:07 AM. `src/confess.js` turns them into the same facts a statement gives, and the same check, writer, voice and cap follow. The page says that it is by your own confession and shows the sum.
+
+- There are 1,280 possible confessions, and a test puts every joke each of them can get through the check.
+- A roast that was spoken before is played again when every word of it is true of the new answers. Otherwise a new one is written and spoken, and kept for the next person with the same habit. What is kept is the roast, its sound and the voice's name.
 
 ## What happens to a statement
 
