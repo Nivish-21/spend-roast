@@ -30,6 +30,12 @@ export function factsOf(c) {
   return { facts, cap: capFor(c.cat, total * 100) };
 }
 
+/** The weakness they named comes first. Their subscriptions are for when every joke about it was heard, or there is none. */
+export function leading(facts, language, seen) {
+  const main = facts.filter((f) => f.id !== 'subs');
+  return choices(main, language).some((c) => !seen.includes(c.id)) ? main : facts;
+}
+
 const IST_MS = 5.5 * 3600e3;
 
 /** What the page shows beside the words: what was tapped, and the sum behind the cap. */

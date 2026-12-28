@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { readSafely as readStatement } from './reader.js';
 import { MAX_BYTES } from './pdf.js';
 import { roast as writeRoast, tell as writeConfession } from './roast.js';
-import { factsOf, fits, around, shelf } from './confess.js';
+import { factsOf, leading, fits, around, shelf } from './confess.js';
 import { confession } from '../public/questions.js';
 import { lastFullMonth } from './month.js';
 import { left, accounts, parsePages, DATA } from './sarvam.js';
@@ -157,7 +157,8 @@ export function makeServer({ dir = fileURLToPath(new URL('../public/', import.me
     if (!c) throw new Told('lost');
     const language = languageOf(form.get('language'));
     const seen = seenOf(form.get('seen'));
-    const { facts, cap } = factsOf(c);
+    const { facts: all, cap } = factsOf(c);
+    const facts = leading(all, language, seen);
     if (!facts.length || !cap) throw new Told('too-honest');
     const spoken = [...RECORDED.filter((r) => r.language === language).map(({ roast: { rows, ...r }, ...x }) => ({ ...x, ...r })), ...kept.all.filter((r) => r.language === language)]
       .flatMap((r) => { const why = fits(r, facts, cap); return why ? [{ speaker: r.speaker, sound: r.sound, roast: { ...around(c, cap, why, now()), lines: r.lines, worry: r.worry, cap: r.cap, by: r.by, ...(r.english && { english: r.english }) } }] : []; });

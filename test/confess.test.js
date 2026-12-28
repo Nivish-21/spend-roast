@@ -111,6 +111,14 @@ test('one visitor gets as many new ones as from statements, and then writing or 
   assert.match(told({ ...r, quiet: v.say }).writer, /our own joke/);
 });
 
+test('the weakness they named is roasted first, their subscriptions only when that is used up', async (t) => {
+  const { confess } = await open(t);
+  const picks = taps('Quick delivery', '45', '₹450', '9', '8');
+  const heard = [];
+  for (let i = 0; i < 4; i++) heard.push((await confess(picks, 'hinglish', heard.join()))[0].id);
+  assert.match(heard.join(), /^burst-\d,burst-\d,burst-\d,subs-\d$/);
+});
+
 test('nonsense is refused, and somebody with nothing to confess is told so', async (t) => {
   const { send } = await open(t);
   for (const answers of ['', '0', '0.0.0.0.0.0', '99.0.0.0.0', 'a.b.c.d.e', '__proto__']) assert.equal((await send({ answers })).status, 400, answers);
