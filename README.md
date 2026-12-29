@@ -4,6 +4,8 @@ Give it a bank or UPI statement. It finds the embarrassing parts, roasts you out
 
 **Try it: https://spend-roast-production.up.railway.app** Tap Kabir with the sound on: it takes about twenty seconds. No statement at hand? Tap "No statement? Confess.": five taps, no file and no login. To see it read a statement, tap "Roast my statement" and give it your own month as a PDF, or [this invented one](https://github.com/Nivish-21/spend-roast/raw/main/samples/kabir.pdf).
 
+**Watch it (80 seconds, Tamil and Hinglish, English subtitles): https://youtu.be/CHSaCNfC6yI**
+
 ![Three moments of one roast on a phone: a line in Tamil with its English below, the yearly figure on a black card, and the cap of ₹8,100](docs/page.png)
 
 The English under each line belongs to the recorded roasts of Kabir, Divya and Imran.
