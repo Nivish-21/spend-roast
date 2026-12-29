@@ -49,6 +49,9 @@ export async function* ask(url, body, signal) {
 
 export const sampleUrl = (who, language, seen) => `/api/sample?${new URLSearchParams({ who, language, seen: seen.join() })}`;
 
+/** A confession goes in the body, so no address on the way ever holds the answers. */
+export const confessionForm = (answers, language, seen) => new URLSearchParams({ answers: answers.join('.'), language, seen: seen.join() });
+
 export function statementForm({ file, pictures = [], agreed = false, password = '', language, seen }) {
   const form = new FormData();
   if (file) form.set('file', file, 'statement.pdf'); // never under its own name: bank files carry the account number in it

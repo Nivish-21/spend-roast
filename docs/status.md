@@ -2,6 +2,8 @@
 
 Working, with tests: reading five statement layouts, finding the patterns, writing and checking a roast in Hinglish or Tamil, speaking it, timing its words, and counting what each call costs. The server answers a PDF with a roast, the payments that prove it and the voice, usually in three to thirteen seconds: it depends on how fast Sarvam writes.
 
+Without a statement: five taps on ready answers, and the roast is "by your own confession". The help for getting a statement follows the help pages of Google Pay (read 28 December 2026) and PhonePe (its page as archived in October 2024; the live one could not be read). Sharing a PDF from another app straight to the page was left out: Chrome only offers that for a page that was installed as an app.
+
 Limits for each visitor: 12 statements an hour, and 4 roasts an hour (6 a day) that cost money. After that, or when the money limit is reached, a real person still gets their roast in writing and the invented people play a recorded one.
 
 The page: pick an invented person or bring a PDF, hear the roast with each word shown as it is said, see the payments behind it, the cap, and a picture to share. The 14 recorded roasts of the invented people also say in English what each line means. We wrote that English ourselves, and no Hindi or Tamil speaker has checked it. A new roast has none.

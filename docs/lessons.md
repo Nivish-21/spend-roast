@@ -1,6 +1,7 @@
 # Lessons
 
 - As measured on 25 December 2026: Sarvam 105B with thinking on used its whole 4,096 token allowance (the starter plan's cap that day) and answered nothing. With thinking off and a JSON schema it answered in about half a second, for about two paise.
+- Railway mailed "Deploy crashed" after every deploy of 28 December, and nothing had crashed. It stops the old copy with SIGTERM; we had no answer to that, and npm in between reports it as an error. Broken assumption: being stopped is not our business. Guarded by test/stop.test.js.
 - In a Hindi voice, "app" is heard as "आप". Say "food app" or the shop's name.
 - "DR" in "UPI/DR/" is a debit, not a doctor. Broken assumption: a short word means one thing. Guarded by the SBI test.
 - A list of banned words always misses some. Broken assumption: we can list what a model might invent. English words now have to come from the facts or a list of everyday words. Guarded by the attack tests in test/check.test.js.

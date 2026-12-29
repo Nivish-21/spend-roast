@@ -84,6 +84,6 @@ export async function draw(roast, language, figure, voiced = true) {
   for (const r of cap.rows.flat()) { y += cap.step; c.fillText(r, EDGE, y - cap.size * 0.18); }
   c.fillStyle = '#a39e93';
   c.font = font(600, 40, 'semi-condensed');
-  c.fillText(voiced ? 'Spend Roast. Voice by Sarvam Bulbul.' : 'Spend Roast', EDGE, H - EDGE);
+  c.fillText(roast.confessed ? 'Spend Roast. By my own confession.' : voiced ? 'Spend Roast. Voice by Sarvam Bulbul.' : 'Spend Roast', EDGE, H - EDGE);
   return new Promise((yes, no) => canvas.toBlob((b) => (b ? yes(b) : no(new Error('no picture'))), 'image/png'));
 }
