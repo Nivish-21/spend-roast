@@ -329,13 +329,14 @@ async function start() {
     const clip = await load(voice.audio, linesOf(roast));
     await Promise.all([beat, letters(['900 40px Noto'], linesOf(roast).join(''), 1000)]);
     if (trip.signal.aborted) return;
-    Object.assign(now, { roast, clip, picture: null });
+    Object.assign(now, { roast, clip, picture: null, trip: null });
     last = { who, file, answers, password, language, roast, clip };
     perform();
   } catch (e) {
     clearTimeout(slow);
     clearTimeout(long);
     if (trip.signal.aborted) return;
+    now.trip = null;
     trouble(e instanceof Trouble ? e : new Trouble('lost', 'That went wrong on our side, not yours. Try once more.'));
   }
 }
@@ -493,7 +494,9 @@ function speakIn(language) {
 for (const b of document.querySelectorAll('[data-language]')) b.addEventListener('click', () => {
   if (b.dataset.language === now.language) return;
   speakIn(b.dataset.language);
-  if (document.body.dataset.at !== 'door' && (now.who || now.roast)) start();
+  // Also while one is still being written: it would arrive in the language they just left.
+  const onItsWay = now.trip && !now.trip.signal.aborted;
+  if (document.body.dataset.at !== 'door' && (now.who || now.roast || onItsWay)) start();
 });
 for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { Object.assign(now, { who: b.dataset.who, file: null, answers: null }); start(); });
 $('home').addEventListener('click', home);
