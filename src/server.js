@@ -17,7 +17,7 @@ import { PEOPLE, RECORDED, recorded } from './people.js';
 import { LANGUAGES, FIRST_VOICE, anyVoice, say as sayAloud } from './voice.js';
 import { limiter, gate, visitor, LIMITS } from './limits.js';
 
-const LAST_ANSWERS_MS = 19_000; // a roast takes 18 seconds at the very worst; railway.json allows 20 before it is cut off
+const LAST_ANSWERS_MS = 19_000; // a roast takes 18 seconds at the very worst; scripts/production.json allows 20 before it is cut off
 const VOICE_WAIT_MS = 8000; // the default: a voice takes one or two seconds; past this the roast goes on in writing
 export const LIVE_ROAST_RS = 1.2; // the most one written and spoken roast has cost, with room
 const MAX_PICTURES = 4;
@@ -312,7 +312,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   process.on('unhandledRejection', (e) => note('unhandled', e));
   const server = makeServer().listen(port, process.env.HOST || '127.0.0.1', () => console.log(`Spend Roast on http://localhost:${port}`));
   // A host stops the old copy when a new one is up. Whoever is being roasted hears it to the end, nobody new comes in, and it
-  // leaves without an error. railway.json starts it without npm, which would keep this signal to itself, and gives it the time.
+  // leaves without an error. scripts/production.json starts it without npm, which would keep this signal to itself, and gives it the time.
   process.on('SIGTERM', () => {
     server.close(() => process.exit());
     setInterval(() => server.closeIdleConnections(), 250);

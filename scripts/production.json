@@ -4,5 +4,7 @@
   "DATA_DIR": "/data",
   "SPEND_LIMIT_RS": "40",
   "DAY_LIMIT_RS": "20",
-  "VISITOR_HEADER": "x-real-ip"
+  "VISITOR_HEADER": "x-real-ip",
+  "RAILPACK_START_CMD": "node src/server.js",
+  "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": "20"
 }

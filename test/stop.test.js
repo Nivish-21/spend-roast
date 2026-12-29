@@ -8,12 +8,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
-const settings = JSON.parse(fs.readFileSync(new URL('../railway.json', import.meta.url), 'utf8')).deploy;
+const settings = JSON.parse(fs.readFileSync(new URL('../scripts/production.json', import.meta.url), 'utf8'));
 
 test('told to stop, the server lets the last answer finish, takes nobody new and leaves without an error', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spend-roast-stop-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));
-  const [cmd, ...args] = settings.startCommand.split(' '); // the way the host starts it
+  const [cmd, ...args] = settings.RAILPACK_START_CMD.split(' '); // the way the host starts it
   assert.equal(cmd, 'node', 'npm in between keeps the signal to itself');
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const app = spawn(process.execPath, args, { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { PATH: process.env.PATH, DATA_DIR: dir, PORT: String(port) }, stdio: ['ignore', 'pipe', 'ignore'] });
